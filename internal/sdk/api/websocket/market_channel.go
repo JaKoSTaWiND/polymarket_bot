@@ -1,4 +1,4 @@
-package sdk_websocket
+package sdk_api_websocket
 
 import (
 	"context"

@@ -1,4 +1,4 @@
-package sdk
+package sdk_api
 
 import (
 	"net/http"

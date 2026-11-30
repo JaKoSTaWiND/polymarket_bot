@@ -1,4 +1,4 @@
-package sdk
+package sdk_api
 
 const (
 	GAMMA_URL    = "https://gamma-api.polymarket.com"

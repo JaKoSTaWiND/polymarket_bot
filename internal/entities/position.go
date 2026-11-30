@@ -7,12 +7,12 @@ type Position struct {
 	AssetID            string
 	ConditionID        string
 	CurrentSize        decimal.Decimal // Количество шеирсов
-	AvgPrice           uint64          // Средняя цена в шеирсах
-	EntryCostUsdc      uint64          // Цена покупки
-	EntryFeesUsdc      uint64          // Налог
-	TotalCostUsdc      uint64          // Итоговая цена покупки
-	CurrentPrice       uint64          // Цена в шеирсах сейчас
-	CurrentValue       uint64          // Сколько стоит позиция в usdc сейчас
+	AvgPrice           int64           // Средняя цена в шеирсах
+	EntryCostUsdc      int64           // Цена покупки
+	EntryFeesUsdc      int64           // Налог
+	TotalCostUsdc      int64           // Итоговая цена покупки
+	CurrentPrice       int64           // Цена в шеирсах сейчас
+	CurrentValue       int64           // Сколько стоит позиция в usdc сейчас
 	TotalSize          decimal.Decimal // Количество шеирсов сейчас
 	RealizedPnl        decimal.Decimal // Накопленная прибыль или убыток по уже закрытой части позиции
 	UnrealizedPnl      decimal.Decimal // Прибыль или убыток по токенам, которые ещё в позиции. Текущая стоимость остатка минус его себестоимость без комиссий.

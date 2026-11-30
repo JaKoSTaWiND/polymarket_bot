@@ -1,0 +1,16 @@
+package sdk_engines
+
+import (
+	"context"
+
+	sdk_api "github.com/JaKoSTaWiND/polymarket_bot/internal/sdk/api"
+)
+
+type SDKEngine struct {
+	SDKClient *sdk_api.SDKClient
+}
+
+type SDKEngineI interface {
+	// Other
+	GetBalance(ctx context.Context) (int64, error)
+}

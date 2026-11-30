@@ -1,4 +1,4 @@
-package sdk_profile
+package sdk_api_profile
 
 import (
 	"context"
