@@ -3,19 +3,15 @@ package sdk_api_other
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
-
 )
 
 const (
 	POLYGON_RPC_URL = "https://polygon-bor-rpc.publicnode.com"
-	pUSDContract = "0xC011a7E12a19f7B1f670d46F03B03f3342E82DFB"
-)
-
-var (
-	POLYGON_REQUEST_ERR = "GetBalance: "
+	pUSDContract    = "0xC011a7E12a19f7B1f670d46F03B03f3342E82DFB"
 )
 
 func GetBalance(ctx context.Context, Req GetBalanceReq, HttpClient *http.Client) (GetBalanceRes, error) {
@@ -25,19 +21,19 @@ func GetBalance(ctx context.Context, Req GetBalanceReq, HttpClient *http.Client)
 
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, POLYGON_RPC_URL, strings.NewReader(body))
 	if err != nil {
-		return GetBalanceRes{}, fmt.Errorf("создание запроса Polygon RPC: %w", err)
+		return GetBalanceRes{}, errors.Join(CREATE_POLYGON_REQUEST_ERR, err)
 	}
 
 	httpReq.Header.Set("Content-Type", "application/json")
 
 	resp, err := HttpClient.Do(httpReq)
 	if err != nil {
-		return GetBalanceRes{}, fmt.Errorf("запрос balanceOf: %w", err)
+		return GetBalanceRes{}, errors.Join(POLYGON_REQUEST_ERR, err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return GetBalanceRes{}, fmt.Errorf("Polygon RPC: HTTP %d", resp.StatusCode)
+		return GetBalanceRes{}, errors.Join(POLYGON_REQUEST_HTTP_STATUS_ERR, fmt.Errorf("HTTP %d", resp.StatusCode))
 	}
 
 	var reply struct {
@@ -50,13 +46,16 @@ func GetBalance(ctx context.Context, Req GetBalanceReq, HttpClient *http.Client)
 		} `json:"error"` // Заполняется при ошибке RPC.
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&reply); err != nil {
-		return GetBalanceRes{}, fmt.Errorf("ответ Polygon RPC: %w", err)
+		return GetBalanceRes{}, errors.Join(JSON_DECODE_ERR, err)
 	}
 	if reply.Error != nil {
-		return GetBalanceRes{}, fmt.Errorf("Polygon RPC (%d): %s", reply.Error.Code, reply.Error.Message)
+		return GetBalanceRes{}, errors.Join(ETH_CALL_ERR, fmt.Errorf("код %d: %s", reply.Error.Code, reply.Error.Message))
 	}
-	if reply.Version != "2.0" || reply.ID != 1 || reply.Result == "" {
-		return GetBalanceRes{}, fmt.Errorf("некорректный ответ Polygon RPC на eth_call")
+	if reply.Version != "2.0" {
+		return GetBalanceRes{}, errors.Join(JSON_RPC_VERSION_ERR, fmt.Errorf("получена версия %q", reply.Version))
+	}
+	if reply.ID != 1 || reply.Result == "" {
+		return GetBalanceRes{}, JSON_RPC_RESPONSE_ERR
 	}
 
 	return GetBalanceRes{Balance: reply.Result}, nil
