@@ -15,7 +15,12 @@
         },
         {
             "title": "Doing",
-            "tasks": [],
+            "tasks": [
+                {
+                    "text": "sdk/engine как интерфейс\nsdk/paper\nsdk/live\nsdk/generic которые относятся ко всем реализациям",
+                    "id": "tqg8g8npuqyisq04pqjqhk2l"
+                }
+            ],
             "id": "v5mgavvt13n617kd9i57llge",
             "color": "#0693e3"
         },
@@ -28,5 +33,5 @@
     ],
     "autosave": true,
     "saveToFile": true,
-    "timestamp": 1795769778028
+    "timestamp": 1795828129300
 }
