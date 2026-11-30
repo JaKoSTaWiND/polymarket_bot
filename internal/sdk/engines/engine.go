@@ -8,6 +8,7 @@ import (
 
 type SDKEngine struct {
 	SDKClient *sdk_api.SDKClient
+	pUSDFormatter
 }
 
 type SDKEngineI interface {

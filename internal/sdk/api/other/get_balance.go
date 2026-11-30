@@ -14,6 +14,10 @@ const (
 	pUSDContract = "0xC011a7E12a19f7B1f670d46F03B03f3342E82DFB"
 )
 
+var (
+	POLYGON_REQUEST_ERR = "GetBalance: "
+)
+
 func GetBalance(ctx context.Context, Req GetBalanceReq, HttpClient *http.Client) (GetBalanceRes, error) {
 	const payload = `{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[{"to":%q,"data":%q},"latest"]}`
 	callData := "0x70a08231" + "000000000000000000000000" + Req.WalletAddress[2:]

@@ -260,4 +260,3 @@ func (actor *GeneralActor) CloseMarketChannel() {
 }
 
 // func StopTrackMarket()
-// func StopTrackMarkets()
