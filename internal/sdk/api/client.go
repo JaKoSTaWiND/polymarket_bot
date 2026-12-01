@@ -1,19 +1,14 @@
 package sdk_api
 
 import (
+	"log/slog"
 	"net/http"
 
 	"github.com/gorilla/websocket"
 )
 
 type SDKClient struct {
+	Logger     *slog.Logger
 	HttpClient *http.Client
 	WSDialer   *websocket.Dialer
-}
-
-func CreateSDKClient(HttpClient *http.Client, WSDialer *websocket.Dialer) *SDKClient {
-	return &SDKClient{
-		HttpClient: HttpClient,
-		WSDialer: WSDialer,
-	}
 }
