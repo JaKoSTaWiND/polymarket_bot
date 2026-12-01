@@ -17,6 +17,10 @@
             "title": "Doing",
             "tasks": [
                 {
+                    "text": "рефакторинг di\nCreate...() создается в di а не в самих файлах где стракт",
+                    "id": "nr41j0gbls0bhxniho4yvf7t"
+                },
+                {
                     "text": "рефакторинг генерал актор\nsdk двтжкти не принимают boostrap и states, функции принимают str int и тд, а акторы или другие struct вытаскивают уже откуда надо\n",
                     "id": "uke2ch1bb642v0zy1hz42sgt"
                 },
@@ -42,5 +46,5 @@
     ],
     "autosave": true,
     "saveToFile": true,
-    "timestamp": 1796041406879
+    "timestamp": 1796107462413
 }
