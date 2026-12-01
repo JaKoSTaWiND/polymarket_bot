@@ -17,6 +17,10 @@
             "title": "Doing",
             "tasks": [
                 {
+                    "text": "убрать переменые ошиббок и просто писаьт fmt errorf",
+                    "id": "r4dwm9fhadnq14rk7msy6so1"
+                },
+                {
                     "text": "рефакторинг di\nCreate...() создается в di а не в самих файлах где стракт",
                     "id": "nr41j0gbls0bhxniho4yvf7t"
                 },
@@ -46,5 +50,5 @@
     ],
     "autosave": true,
     "saveToFile": true,
-    "timestamp": 1796107462413
+    "timestamp": 1796110992659
 }
