@@ -4,8 +4,8 @@ import (
 	"context"
 )
 
-func (SDKPaperEngine *SDKPaperEngine) GetBalance(ctx context.Context) (int64, error) {
-	// WalletAddress := SDKPaperEngine.BootstrapSettings.PolyWalletAddress
+func (SDKPaperEngine *SDKPaperEngine) GetBalance(ctx context.Context, WalletAddress string) (int64, error) {
+	// WalletAddress := SDKPaperEngine.BootstrapSettings.PolyWalletAddress // ! передается из актора а не внутри функции
 
 	// BalanceHexStr, err := SDKPaperEngine.SDKClient.GetBalance(ctx, WalletAddress)
 	// if err != nil {

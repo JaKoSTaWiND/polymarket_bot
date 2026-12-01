@@ -17,8 +17,16 @@
             "title": "Doing",
             "tasks": [
                 {
-                    "text": "sdk/engine как интерфейс\nsdk/paper\nsdk/live\nsdk/generic которые относятся ко всем реализациям",
-                    "id": "tqg8g8npuqyisq04pqjqhk2l"
+                    "text": "рефакторинг di\nCreate...() создается в di а не в самих файлах где стракт",
+                    "id": "nr41j0gbls0bhxniho4yvf7t"
+                },
+                {
+                    "text": "рефакторинг генерал актор\nsdk двтжкти не принимают boostrap и states, функции принимают str int и тд, а акторы или другие struct вытаскивают уже откуда надо\n",
+                    "id": "uke2ch1bb642v0zy1hz42sgt"
+                },
+                {
+                    "text": "переделать di для sdk",
+                    "id": "atbb2t04zp0adj1bli6jyvud"
                 }
             ],
             "id": "v5mgavvt13n617kd9i57llge",
@@ -26,12 +34,17 @@
         },
         {
             "title": "Done",
-            "tasks": [],
+            "tasks": [
+                {
+                    "text": "sdk/engine как интерфейс\nsdk/paper\nsdk/live\nsdk/generic которые относятся ко всем реализациям",
+                    "id": "tqg8g8npuqyisq04pqjqhk2l"
+                }
+            ],
             "id": "y9dkb4qwapqlevgomoongzss",
             "color": "#00d084"
         }
     ],
     "autosave": true,
     "saveToFile": true,
-    "timestamp": 1795828129300
+    "timestamp": 1796107462413
 }
