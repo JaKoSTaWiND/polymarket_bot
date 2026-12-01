@@ -13,5 +13,5 @@ type SDKEngine struct {
 
 type SDKEngineI interface {
 	// Other
-	GetBalance(ctx context.Context) (int64, error)
+	GetBalance(ctx context.Context, WalletAddress string) (int64, error)
 }
