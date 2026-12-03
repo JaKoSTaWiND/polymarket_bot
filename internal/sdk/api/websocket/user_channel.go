@@ -22,6 +22,7 @@ func UserChannelSubscribe(
 
 	err = Conn.WriteJSON(Req)
 	if err != nil {
+		_ = Conn.Close()
 		return nil, err
 	}
 
@@ -69,7 +70,7 @@ func ReadUserChannel(
 		}
 		err = OnMessage(StreamCtx,Event)
 		if err != nil {
-			return nil
+			return err
 		}
 	}
 }

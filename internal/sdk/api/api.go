@@ -5,7 +5,6 @@ import (
 
 	sdk_api_other "github.com/JaKoSTaWiND/polymarket_bot/internal/sdk/api/other"
 	sdk_api_websocket "github.com/JaKoSTaWiND/polymarket_bot/internal/sdk/api/websocket"
-	"github.com/gorilla/websocket"
 )
 
 /**========================================================================
