@@ -50,7 +50,6 @@ func main() {
 
 	App.Run()
 
-
 	// тут будет запуск бота
 	// Lifecycle.StartBot()
 	// GeneralActor.StartBot()

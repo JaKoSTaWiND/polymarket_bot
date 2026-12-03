@@ -2,85 +2,104 @@ package sdk_api_websocket
 
 import (
 	"context"
-	"fmt"
-	"time"
+	"encoding/json"
+	"errors"
 
+	transport_ws "github.com/JaKoSTaWiND/polymarket_bot/internal/transport/ws"
 	"github.com/gorilla/websocket"
 )
-
-const URL = "wss://ws-subscriptions-clob.polymarket.com/ws/user"
-
-type UserChannelAuth struct {
-	ApiKey     string `json:"apiKey"`
-	Secret     string `json:"secret"`
-	Passphrase string `json:"passphrase"`
-}
-
-type UserChannelSubscriptionRequest struct {
-	Auth    UserChannelAuth     `json:"auth"`
-	Type    string   `json:"type"`
-	Markets []string `json:"markets,omitempty"`
-}
 
 func UserChannelSubscribe(
 	ctx context.Context,
 	Dialer *websocket.Dialer,
-	UserChannelSubscriptionRequest UserChannelSubscriptionRequest,
+	Url string,
+	Req UserChannelSubscriptionRequest,
 ) (*websocket.Conn, error) {
-	Conn, _, err := Dialer.DialContext(ctx, URL, nil)
+	Conn, _, err := Dialer.DialContext(ctx, Url, nil)
 	if err != nil {
 		return nil, err
 	}
-	if err := Conn.WriteJSON(UserChannelSubscriptionRequest); err != nil {
-		Conn.Close()
+
+	err = Conn.WriteJSON(Req)
+	if err != nil {
+		_ = Conn.Close()
 		return nil, err
 	}
+
 	return Conn, nil
 }
 
-func ReadUserChannel(ctx context.Context, conn *websocket.Conn, onEvent func(context.Context, []byte) error) error {
-	streamCtx, cancel := context.WithCancelCause(ctx)
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		defer conn.Close()
-		ticker := time.NewTicker(10 * time.Second)
-		defer ticker.Stop()
+// читает сообщения из UserChannel
+//
+// при отмене ctx, PING, чтения или DecodeUserChannelEvent функция закрывает Conn
+func ReadUserChannel(
+	ctx context.Context,
+	Conn *websocket.Conn,
+	OnMessage func(context.Context, UserChannelEvent) error,
+) error {
+	StreamCtx, cancel := context.WithCancelCause(ctx)
+	Done := make(chan struct{})
 
-		for {
-			select {
-			case <-streamCtx.Done():
-				return
-			case <-ticker.C:
-				err := conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
-				if err == nil {
-					err = conn.WriteMessage(websocket.TextMessage, []byte("PING"))
-				}
-				if err != nil {
-					cancel(fmt.Errorf("отправка PING: %w", err))
-					return
-				}
-			}
-		}
+	go func() {
+		defer close(Done)
+		defer Conn.Close()
+		err := transport_ws.KeepSubscription(StreamCtx, Conn, "PING")
+		cancel(err)
 	}()
 	defer func() {
 		cancel(nil)
-		<-done
+		<-Done
 	}()
 
 	for {
-		_, payload, err := conn.ReadMessage()
-		if cause := context.Cause(streamCtx); cause != nil {
-			return cause
+		_, Payload, err := Conn.ReadMessage()
+		Cause := context.Cause(StreamCtx)
+		if Cause != nil {
+			return Cause
 		}
+		if err != nil {
+			return nil
+		}
+		if string(Payload) == "PONG" {
+			continue
+		}
+
+		Event, err := DecodeUserChannelEvent(StreamCtx, Payload)
 		if err != nil {
 			return err
 		}
-		if string(payload) == "PONG" {
-			continue
-		}
-		if err := onEvent(streamCtx, payload); err != nil {
+		err = OnMessage(StreamCtx, Event)
+		if err != nil {
 			return err
 		}
+	}
+}
+
+// в зависимости от event_type в сообщении возвращает нужный UserChannelEvent struct
+func DecodeUserChannelEvent(ctx context.Context, RawMessage []byte) (UserChannelEvent, error) {
+	var Msg UserChannelEventType
+
+	err := json.Unmarshal(RawMessage, &Msg)
+	if err != nil {
+		return nil, err
+	}
+
+	switch Msg.EventType {
+	case "order":
+		var UserChannelOrderEvent UserChannelOrderEvent
+		err := json.Unmarshal(RawMessage, &UserChannelOrderEvent)
+		if err != nil {
+			return nil, err
+		}
+		return &UserChannelOrderEvent, nil
+	case "trade":
+		var UserChannelTradeEvent UserChannelTradeEvent
+		err := json.Unmarshal(RawMessage, &UserChannelTradeEvent)
+		if err != nil {
+			return nil, err
+		}
+		return &UserChannelTradeEvent, nil
+	default:
+		return nil, errors.Join(UNKNOWN_EVENT_TYPE_ERR, err)
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	sdk_api "github.com/JaKoSTaWiND/polymarket_bot/internal/sdk/api"
+	"github.com/gorilla/websocket"
 )
 
 type SDKEngine struct {
@@ -12,6 +13,12 @@ type SDKEngine struct {
 }
 
 type SDKEngineI interface {
-	// Other
+	/*==================================================== OTHER ====================================================*/
+
 	GetBalance(ctx context.Context, WalletAddress string) (int64, error)
+
+	/*==================================================== WEBSOCKET ====================================================*/
+
+	ConnectUserChannel(ctx context.Context, ApiKey string, Secret string, Passphrase string) (*websocket.Conn, error)
+	ReadUserChannel(ctx context.Context, Conn *websocket.Conn) error
 }

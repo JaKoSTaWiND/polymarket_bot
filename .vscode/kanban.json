@@ -17,10 +17,6 @@
             "title": "Doing",
             "tasks": [
                 {
-                    "text": "рефакторинг ошибок, добавить переменные ошибок",
-                    "id": "hzruk2d7j6ndkhwyvnv7r8wq"
-                },
-                {
                     "text": "рефакторинг генерал актор\nsdk двтжкти не принимают boostrap и states, функции принимают str int и тд, а акторы или другие struct вытаскивают уже откуда надо\n",
                     "id": "uke2ch1bb642v0zy1hz42sgt"
                 }
@@ -31,6 +27,10 @@
         {
             "title": "Done",
             "tasks": [
+                {
+                    "text": "рефакторинг ошибок, добавить переменные ошибок",
+                    "id": "hzruk2d7j6ndkhwyvnv7r8wq"
+                },
                 {
                     "text": "рефаткоринг логирования",
                     "id": "q1kss0509trpayvkejecgjo4"
@@ -54,5 +54,5 @@
     ],
     "autosave": true,
     "saveToFile": true,
-    "timestamp": 1796290142942
+    "timestamp": 1796292009826
 }

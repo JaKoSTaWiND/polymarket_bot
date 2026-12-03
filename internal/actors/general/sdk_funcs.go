@@ -3,17 +3,18 @@ package actors_general
 import (
 	"context"
 	"fmt"
+
+	"github.com/gorilla/websocket"
 )
 
 // Get Bot Balance
 func (GeneralActor *GeneralActor) GetBotBalance(ctx context.Context) error {
-	Logger := GeneralActor.Logger.With("operation", "GeneralActor.GetBotBalance")
 	WalletAddress := GeneralActor.Apis.PolyWalletAddress
 
 	Balance, err := GeneralActor.SDKEngine.GetBalance(ctx, WalletAddress)
 	if err != nil {
 		err = fmt.Errorf("%w для кошелька %s: %w", GET_BALANCE_ERR, WalletAddress, err)
-		Logger.ErrorContext(
+		GeneralActor.Logger.ErrorContext(
 			ctx, "не удалось обновить баланс бота",
 			"error", err,
 		)
@@ -21,10 +22,19 @@ func (GeneralActor *GeneralActor) GetBotBalance(ctx context.Context) error {
 	}
 
 	GeneralActor.GeneralState.Balance = Balance
-	Logger.InfoContext(
+	GeneralActor.Logger.InfoContext(
 		ctx, "Баланс бота получен",
 		"balance", Balance,
 	)
 
 	return nil
+}
+
+func (GeneralActor *GeneralActor) ConnectUserChannel(ctx context.Context) (*websocket.Conn, error) {
+	return GeneralActor.SDKEngine.ConnectUserChannel(
+		ctx,
+		GeneralActor.Apis.PolyApiKey,
+		GeneralActor.Apis.PolySecret,
+		GeneralActor.Apis.PolyPassphrase,
+	)
 }
