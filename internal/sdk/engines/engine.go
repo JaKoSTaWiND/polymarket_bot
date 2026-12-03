@@ -4,7 +4,7 @@ import (
 	"context"
 
 	sdk_api "github.com/JaKoSTaWiND/polymarket_bot/internal/sdk/api"
-	sdk_api_websocket "github.com/JaKoSTaWiND/polymarket_bot/internal/sdk/api/websocket"
+	"github.com/gorilla/websocket"
 )
 
 type SDKEngine struct {
@@ -19,6 +19,6 @@ type SDKEngineI interface {
 
 	/*==================================================== WEBSOCKET ====================================================*/
 
-	ConnectUserChannel(ctx context.Context, Req sdk_api_websocket.UserChannelSubscriptionRequest) error
-	OnUserChannelMessage(ctx context.Context, Event sdk_api_websocket.UserChannelEvent) error
+	ConnectUserChannel(ctx context.Context, ApiKey string, Secret string, Passphrase string) (*websocket.Conn, error)
+	ReadUserChannel(ctx context.Context, Conn *websocket.Conn) error
 }

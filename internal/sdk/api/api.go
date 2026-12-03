@@ -18,20 +18,10 @@ func (SDKClient *SDKClient) GetBalance(ctx context.Context, WalletAddress string
 
 /*==================================================== WEBSOCKET ====================================================*/
 
-func (SDKClient *SDKClient) ConnectUserChannel(
-	ctx context.Context,
-	ApiKey string,
-	Secret string,
-	Passphrase string,
+func (c *SDKClient) ConnectUserChannel(
+	ctx context.Context, Req sdk_api_websocket.UserChannelSubscriptionRequest,
 ) (*websocket.Conn, error) {
-	Req := sdk_api_websocket.UserChannelSubscriptionRequest{
-		Type: "user",
-	}
-	Req.Auth.ApiKey = ApiKey
-	Req.Auth.Secret = Secret
-	Req.Auth.Passphrase = Passphrase
-
-	return sdk_api_websocket.UserChannelSubscribe(ctx, SDKClient.WSDialer, USER_CHANNEL_WS_URL, Req)
+	return sdk_api_websocket.UserChannelSubscribe(ctx, c.WSDialer, USER_CHANNEL_WS_URL, Req)
 }
 
 func (SDKClient *SDKClient) ReadUserChannel(
