@@ -12,11 +12,3 @@ type SDKPaperEngine struct {
 	sdk_engines.SDKEngine
 	*sdk_api.SDKClient // Общий с SDKEngine клиент из DI.
 }
-
-// func CreateSDKPaperEngine(SDKClient *sdk_api.SDKClient) *SDKPaperEngine {
-// 	return &SDKPaperEngine{
-// 		SDKEngine: sdk_engines.SDKEngine{
-// 			SDKClient: SDKClient,
-// 		},
-// 	}
-// }

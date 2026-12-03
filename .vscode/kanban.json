@@ -17,20 +17,12 @@
             "title": "Doing",
             "tasks": [
                 {
-                    "text": "убрать переменые ошиббок и просто писаьт fmt errorf",
-                    "id": "r4dwm9fhadnq14rk7msy6so1"
-                },
-                {
-                    "text": "рефакторинг di\nCreate...() создается в di а не в самих файлах где стракт",
-                    "id": "nr41j0gbls0bhxniho4yvf7t"
+                    "text": "рефакторинг ошибок, добавить переменные ошибок",
+                    "id": "hzruk2d7j6ndkhwyvnv7r8wq"
                 },
                 {
                     "text": "рефакторинг генерал актор\nsdk двтжкти не принимают boostrap и states, функции принимают str int и тд, а акторы или другие struct вытаскивают уже откуда надо\n",
                     "id": "uke2ch1bb642v0zy1hz42sgt"
-                },
-                {
-                    "text": "переделать di для sdk",
-                    "id": "atbb2t04zp0adj1bli6jyvud"
                 }
             ],
             "id": "v5mgavvt13n617kd9i57llge",
@@ -40,8 +32,20 @@
             "title": "Done",
             "tasks": [
                 {
+                    "text": "рефаткоринг логирования",
+                    "id": "q1kss0509trpayvkejecgjo4"
+                },
+                {
                     "text": "sdk/engine как интерфейс\nsdk/paper\nsdk/live\nsdk/generic которые относятся ко всем реализациям",
                     "id": "tqg8g8npuqyisq04pqjqhk2l"
+                },
+                {
+                    "text": "переделать di для sdk",
+                    "id": "atbb2t04zp0adj1bli6jyvud"
+                },
+                {
+                    "text": "рефакторинг di\nCreate...() создается в di а не в самих файлах где стракт",
+                    "id": "nr41j0gbls0bhxniho4yvf7t"
                 }
             ],
             "id": "y9dkb4qwapqlevgomoongzss",
@@ -50,5 +54,5 @@
     ],
     "autosave": true,
     "saveToFile": true,
-    "timestamp": 1796110992659
+    "timestamp": 1796290142942
 }

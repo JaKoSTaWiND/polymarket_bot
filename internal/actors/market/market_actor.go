@@ -15,6 +15,7 @@ type MarketActor struct {
 }
 
 // CreateMarketActor создаёт актор для market с журналом logger и пустым слайсом позиций.
+// ! перенести в General Actor
 func CreateMarketActor(logger *slog.Logger, market entities.Market) *MarketActor {
 	return &MarketActor{
 		Logger:    logger,

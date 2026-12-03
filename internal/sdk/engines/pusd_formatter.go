@@ -7,7 +7,6 @@ import (
 	"strings"
 )
 
-// pUSDFormatter преобразует представления баланса в числовой формат SDK.
 type pUSDFormatter struct{}
 
 func (pUSDFormatter *pUSDFormatter) FromInt(ctx context.Context, BalanceInt int) (int64, error) {
@@ -19,7 +18,6 @@ func (*pUSDFormatter) FromHexStr(ctx context.Context, BalanceHexStr string) (int
 		BalanceHexStr = BalanceHexStr[2:]
 	}
 
-	// 63 бита вмещают весь неотрицательный диапазон int64.
 	Balance, err := strconv.ParseUint(BalanceHexStr, 16, 63)
 	if err != nil {
 		return 0, fmt.Errorf("разбор HEX-баланса pUSD: %w", err)
