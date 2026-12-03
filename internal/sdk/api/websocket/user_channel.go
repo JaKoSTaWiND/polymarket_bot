@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 
-	sdk_api "github.com/JaKoSTaWiND/polymarket_bot/internal/sdk/api"
 	transport_ws "github.com/JaKoSTaWiND/polymarket_bot/internal/transport/ws"
 	"github.com/gorilla/websocket"
 )
@@ -13,9 +12,10 @@ import (
 func UserChannelSubscribe(
 	ctx context.Context,
 	Dialer *websocket.Dialer,
+	Url string,
 	Req UserChannelSubscriptionRequest,
 ) (*websocket.Conn, error) {
-	Conn, _, err := Dialer.DialContext(ctx, sdk_api.USER_CHANNEL_WS_URL, nil)
+	Conn, _, err := Dialer.DialContext(ctx, Url, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +68,7 @@ func ReadUserChannel(
 		if err != nil {
 			return err
 		}
-		err = OnMessage(StreamCtx,Event)
+		err = OnMessage(StreamCtx, Event)
 		if err != nil {
 			return err
 		}

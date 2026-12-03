@@ -26,7 +26,7 @@ func (Client *SDKClient) ConnectUserChannel(
 	Req sdk_api_websocket.UserChannelSubscriptionRequest,
 	OnMessage func(context.Context, sdk_api_websocket.UserChannelEvent) error,
 ) error {
-	Conn, err := sdk_api_websocket.UserChannelSubscribe(ctx, Client.WSDialer, Req)
+	Conn, err := sdk_api_websocket.UserChannelSubscribe(ctx, Client.WSDialer, USER_CHANNEL_WS_URL, Req)
 	if err != nil {
 		return err
 	}
