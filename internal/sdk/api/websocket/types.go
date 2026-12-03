@@ -49,6 +49,7 @@ type UserChannelTradeEvent struct {
 	UserChannelEvent
 	UserChannelEventType        // event_type
 	Type                 string `json:"type"` // TRADE
+	TradeID              string `json:"id"`
 	// пока похуй на остальное, щас главное сделать возврат структур исходя из сырых []byte
 }
 

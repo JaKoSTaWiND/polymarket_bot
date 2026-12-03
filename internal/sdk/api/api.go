@@ -7,9 +7,7 @@ import (
 	sdk_api_websocket "github.com/JaKoSTaWiND/polymarket_bot/internal/sdk/api/websocket"
 )
 
-/**========================================================================
- *                           		OTHER
- *========================================================================**/
+/*==================================================== OTHER ====================================================*/
 
 func (Client *SDKClient) GetBalance(ctx context.Context, WalletAddress string) (string, error) {
 	Req := sdk_api_other.GetBalanceReq{WalletAddress: WalletAddress}
@@ -17,9 +15,7 @@ func (Client *SDKClient) GetBalance(ctx context.Context, WalletAddress string) (
 	return Res.Balance, err
 }
 
-/**========================================================================
- *                           		WEBSOCKET
- *========================================================================**/
+/*==================================================== WEBSOCKET ====================================================*/
 
 func (Client *SDKClient) ConnectUserChannel(
 	ctx context.Context,
