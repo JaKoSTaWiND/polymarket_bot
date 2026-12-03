@@ -7,7 +7,6 @@ import (
 
 // Get Bot Balance
 func (GeneralActor *GeneralActor) GetBotBalance(ctx context.Context) error {
-	Logger := GeneralActor.Logger.With("operation", "GeneralActor.GetBotBalance")
 	WalletAddress := GeneralActor.Apis.PolyWalletAddress
 
 	Balance, err := GeneralActor.SDKEngine.GetBalance(ctx, WalletAddress)
@@ -27,4 +26,8 @@ func (GeneralActor *GeneralActor) GetBotBalance(ctx context.Context) error {
 	)
 
 	return nil
+}
+
+func (GeneralActor *GeneralActor) ConnectUserChannel(ctx context.Context) error {
+	Req := 
 }

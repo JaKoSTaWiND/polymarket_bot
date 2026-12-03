@@ -3,7 +3,7 @@
 run:
 	@set -ea; \
 	if [ -f .env.dev ]; then . ./.env.dev; fi; \
-	GOWORK=off exec go run ./cmd/bot
+	GOWORK=off exec go run ./cmd/paper
 
 get-api-keys: .venv/.clob-deps
 	@.venv/bin/python scripts/get_api_keys.py
