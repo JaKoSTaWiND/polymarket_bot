@@ -2,11 +2,15 @@ package lifecycle
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
-	"strings"
 
 	"github.com/JaKoSTaWiND/polymarket_bot/internal/states"
+)
+
+var (
+	ENSURE_STATUS_NOT_ALLOWED = errors.New("Текущий статус не подходит, чтобы изменит его.")
 )
 
 type Lifecycle struct {
@@ -24,7 +28,7 @@ func (Lifecycle *Lifecycle) EnsureStatus(ctx context.Context, Allowed ...string)
 	for _, Status := range Allowed {
 		if CurrentStatus == Status {
 			Lifecycle.Logger.DebugContext(
-				ctx, "Проверка статуса",
+				ctx, "Текущий статус подходит",
 				"current_bot_status", CurrentStatus,
 				"allowed_statuses", Allowed,
 			)
@@ -35,7 +39,20 @@ func (Lifecycle *Lifecycle) EnsureStatus(ctx context.Context, Allowed ...string)
 	for _, Status := range Allowed {
 		AllowedNames = append(AllowedNames, Status)
 	}
-	return fmt.Errorf("Не удалось изменить статус с %s; Доступные статусы: %s", CurrentStatus, strings.Join(AllowedNames, ", "))
+
+	Lifecycle.Logger.ErrorContext(
+		ctx, "Неподходящий статус",
+		"current_bot_status", CurrentStatus,
+		"allowed_statuses", Allowed,
+		"error", ENSURE_STATUS_NOT_ALLOWED,
+	)
+
+	return fmt.Errorf(
+		"%w: текущий статус: %s; допустимые статусы: %v",
+		ENSURE_STATUS_NOT_ALLOWED,
+		CurrentStatus,
+		Allowed,
+	)
 }
 
 func (Lifecycle *Lifecycle) ChangeStatus(
@@ -48,6 +65,7 @@ func (Lifecycle *Lifecycle) ChangeStatus(
 		Lifecycle.Logger.ErrorContext(
 			ctx, "Неподходящий LifecycleStatus",
 			"allowed_statuses", Allowed,
+			"error", err,
 		)
 		return err
 	}
@@ -73,7 +91,7 @@ func (Lifecycle *Lifecycle) StartBot(ctx context.Context) error {
 			ctx, "Не удалось поменять статус",
 			"error", err,
 		)
-		return fmt.Errorf("Не удалось поменять статус")
+		return err
 	}
 	return nil
 }

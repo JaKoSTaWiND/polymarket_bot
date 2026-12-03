@@ -40,9 +40,9 @@ func GetBalance(
 	if err != nil {
 		Logger.ErrorContext(
 			ctx, "Ошибка получения баланса от Polygon",
-			"error", err,
+			"error", POLYGON_REQUEST_ERR,
 		)
-		return GetBalanceRes{}, fmt.Errorf("Ошибка получения баланса от Polygon: %w", err)
+		return GetBalanceRes{}, errors.Join(POLYGON_REQUEST_ERR, err)
 	}
 	defer resp.Body.Close()
 
@@ -51,7 +51,7 @@ func GetBalance(
 			ctx, "Неверный HTTP-статус Polygon RPC",
 			"http_status", resp.StatusCode,
 		)
-		return GetBalanceRes{}, fmt.Errorf("Неверный HTTP-статус Polygon RPC: %w", err)
+		return GetBalanceRes{}, errors.Join(POLYGON_REQUEST_BAD_HTTP_STATUS_ERR, err)
 	}
 
 	var reply struct {
@@ -67,7 +67,7 @@ func GetBalance(
 		Logger.ErrorContext(
 			ctx, "Ошибка декодирования JSON ответа от Polygon RPC",
 		)
-		return GetBalanceRes{}, fmt.Errorf("Ошибка декодирования JSON ответа от Polygon RPC: %w", err)
+		return GetBalanceRes{}, errors.Join(JSON_DECODE_ERR, err)
 	}
 	if reply.Error != nil {
 		Logger.ErrorContext(
