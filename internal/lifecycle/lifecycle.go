@@ -9,10 +9,6 @@ import (
 	"github.com/JaKoSTaWiND/polymarket_bot/internal/states"
 )
 
-var (
-	ENSURE_STATUS_ERR = "Lifecycle: Не удалось изменить статус с %s; Доступные статусы: %s"
-	CHANGE_STATUS_ERR = "StartBotUC: Не удалось поменять статус"
-)
 type Lifecycle struct {
 	Logger       *slog.Logger
 	GeneralState *states.GeneralState
@@ -29,8 +25,8 @@ func (Lifecycle *Lifecycle) EnsureStatus(ctx context.Context, Allowed ...string)
 		if CurrentStatus == Status {
 			Lifecycle.Logger.DebugContext(
 				ctx, "Проверка статуса",
-				"operation", "Lifecycle.EnsureStatus",
 				"current_bot_status", CurrentStatus,
+				"allowed_statuses", Allowed,
 			)
 			return nil
 		}
@@ -39,7 +35,7 @@ func (Lifecycle *Lifecycle) EnsureStatus(ctx context.Context, Allowed ...string)
 	for _, Status := range Allowed {
 		AllowedNames = append(AllowedNames, Status)
 	}
-	return fmt.Errorf(ENSURE_STATUS_ERR, CurrentStatus, strings.Join(AllowedNames, ", "))
+	return fmt.Errorf("Не удалось изменить статус с %s; Доступные статусы: %s", CurrentStatus, strings.Join(AllowedNames, ", "))
 }
 
 func (Lifecycle *Lifecycle) ChangeStatus(
@@ -49,7 +45,10 @@ func (Lifecycle *Lifecycle) ChangeStatus(
 ) error {
 	err := Lifecycle.EnsureStatus(ctx, Allowed...)
 	if err != nil {
-		// logging err
+		Lifecycle.Logger.ErrorContext(
+			ctx, "Неподходящий LifecycleStatus",
+			"allowed_statuses", Allowed,
+		)
 		return err
 	}
 
@@ -57,7 +56,6 @@ func (Lifecycle *Lifecycle) ChangeStatus(
 	Lifecycle.GeneralState.BotStatus = RequestStatus
 	Lifecycle.Logger.InfoContext(
 		ctx, "Статус бота изменен",
-		"operation", "Lifecycle.ChangeStatus",
 		"previous_status", PreviousStatus,
 		"new_status", RequestStatus,
 	)
@@ -65,18 +63,17 @@ func (Lifecycle *Lifecycle) ChangeStatus(
 }
 
 func (Lifecycle *Lifecycle) StartBot(ctx context.Context) error {
-	Logger := Lifecycle.Logger.With("operation", "Lifecycle.StartBot")
 	// поменять статус
 	err := Lifecycle.ChangeStatus(
 		ctx,
 		STARTED,
 	)
 	if err != nil {
-		Logger.ErrorContext(
-			ctx, CHANGE_STATUS_ERR,
+		Lifecycle.Logger.ErrorContext(
+			ctx, "Не удалось поменять статус",
 			"error", err,
 		)
-		return fmt.Errorf(CHANGE_STATUS_ERR)
+		return fmt.Errorf("Не удалось поменять статус")
 	}
 	return nil
 }

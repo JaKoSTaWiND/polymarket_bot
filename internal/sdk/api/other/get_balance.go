@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 )
@@ -14,7 +15,12 @@ const (
 	pUSDContract    = "0xC011a7E12a19f7B1f670d46F03B03f3342E82DFB"
 )
 
-func GetBalance(ctx context.Context, Req GetBalanceReq, HttpClient *http.Client) (GetBalanceRes, error) {
+func GetBalance(
+	ctx context.Context,
+	Logger *slog.Logger,
+	Req GetBalanceReq,
+	HttpClient *http.Client,
+) (GetBalanceRes, error) {
 	const payload = `{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[{"to":%q,"data":%q},"latest"]}`
 	callData := "0x70a08231" + "000000000000000000000000" + Req.WalletAddress[2:]
 	body := fmt.Sprintf(payload, pUSDContract, callData)
@@ -27,13 +33,25 @@ func GetBalance(ctx context.Context, Req GetBalanceReq, HttpClient *http.Client)
 	httpReq.Header.Set("Content-Type", "application/json")
 
 	resp, err := HttpClient.Do(httpReq)
+	Logger.DebugContext(
+		ctx, "Запрос для получения баланса pUSD",
+		"request", httpReq,
+	)
 	if err != nil {
-		return GetBalanceRes{}, errors.Join(POLYGON_REQUEST_ERR, err)
+		Logger.ErrorContext(
+			ctx, "Ошибка получения баланса от Polygon",
+			"error", err,
+		)
+		return GetBalanceRes{}, fmt.Errorf("Ошибка получения баланса от Polygon: %w", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return GetBalanceRes{}, errors.Join(POLYGON_REQUEST_HTTP_STATUS_ERR, fmt.Errorf("HTTP %d", resp.StatusCode))
+		Logger.ErrorContext(
+			ctx, "Неверный HTTP-статус Polygon RPC",
+			"http_status", resp.StatusCode,
+		)
+		return GetBalanceRes{}, fmt.Errorf("Неверный HTTP-статус Polygon RPC: %w", err)
 	}
 
 	var reply struct {
@@ -46,15 +64,27 @@ func GetBalance(ctx context.Context, Req GetBalanceReq, HttpClient *http.Client)
 		} `json:"error"` // Заполняется при ошибке RPC.
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&reply); err != nil {
-		return GetBalanceRes{}, errors.Join(JSON_DECODE_ERR, err)
+		Logger.ErrorContext(
+			ctx, "Ошибка декодирования JSON ответа от Polygon RPC",
+		)
+		return GetBalanceRes{}, fmt.Errorf("Ошибка декодирования JSON ответа от Polygon RPC: %w", err)
 	}
 	if reply.Error != nil {
+		Logger.ErrorContext(
+			ctx, "Ошибка декодирования JSON ответа от Polygon RPC",
+		)
 		return GetBalanceRes{}, errors.Join(ETH_CALL_ERR, fmt.Errorf("код %d: %s", reply.Error.Code, reply.Error.Message))
 	}
 	if reply.Version != "2.0" {
+		Logger.ErrorContext(
+			ctx, "Ошибка декодирования JSON ответа от Polygon RPC",
+		)
 		return GetBalanceRes{}, errors.Join(JSON_RPC_VERSION_ERR, fmt.Errorf("получена версия %q", reply.Version))
 	}
 	if reply.ID != 1 || reply.Result == "" {
+		Logger.ErrorContext(
+			ctx, "Ошибка декодирования JSON ответа от Polygon RPC",
+		)
 		return GetBalanceRes{}, JSON_RPC_RESPONSE_ERR
 	}
 

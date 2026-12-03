@@ -29,3 +29,5 @@ func (GeneralActor *GeneralActor) StartBot(ctx context.Context) error {
 
 	return nil
 }
+
+// func CreateMarketActor
