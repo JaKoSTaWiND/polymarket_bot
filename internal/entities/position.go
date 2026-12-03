@@ -3,7 +3,7 @@ package entities
 import "github.com/shopspring/decimal"
 
 type Position struct {
-	PositionID         string          // генерирует сам бот
+	PositionID         string          // Генерирует сам бот
 	AssetID            string          //
 	ConditionID        string          //
 	CurrentSize        decimal.Decimal // Количество шеирсов
