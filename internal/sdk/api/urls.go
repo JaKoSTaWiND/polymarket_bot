@@ -6,5 +6,5 @@ const (
 	DATA_API_URL = "https://data-api.polymarket.com/v2"
 
 	// WEBSOCKET
-	UserChannelURL = "wss://ws-subscriptions-clob.polymarket.com/ws/user"
+	USER_CHANNEL_WS_URL = "wss://ws-subscriptions-clob.polymarket.com/ws/user"
 )
