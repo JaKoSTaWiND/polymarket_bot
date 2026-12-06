@@ -9,7 +9,12 @@
         },
         {
             "title": "To-Do",
-            "tasks": [],
+            "tasks": [
+                {
+                    "text": "internal/sdk/api/api.go\nразделить на mmarket_api websocket_api и тд\n\ninternal/sdk/engines/paper/api.go\nтоже разделить",
+                    "id": "opz7k3pv50y7f5q3lxrtntuc"
+                }
+            ],
             "id": "lsqut5aux42l10j06ef8vwgh",
             "color": "#fcb900"
         },
@@ -54,5 +59,5 @@
     ],
     "autosave": true,
     "saveToFile": true,
-    "timestamp": 1796292009826
+    "timestamp": 1796553063905
 }

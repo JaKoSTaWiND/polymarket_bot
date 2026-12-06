@@ -7,6 +7,8 @@ import (
 	"github.com/gorilla/websocket"
 )
 
+/*==================================================== OTHER ====================================================*/
+
 // Get Bot Balance
 func (GeneralActor *GeneralActor) GetBotBalance(ctx context.Context) error {
 	WalletAddress := GeneralActor.Apis.PolyWalletAddress
@@ -29,6 +31,12 @@ func (GeneralActor *GeneralActor) GetBotBalance(ctx context.Context) error {
 
 	return nil
 }
+
+/*==================================================== MARKETS ====================================================*/
+
+
+
+/*==================================================== WEBSOCKET ====================================================*/
 
 // Connect User Channel
 func (GeneralActor *GeneralActor) ConnectUserChannel(ctx context.Context) (*websocket.Conn, error) {
