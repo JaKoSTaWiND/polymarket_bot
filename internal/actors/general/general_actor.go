@@ -17,7 +17,10 @@ type GeneralActor struct {
 	UserChannelStreamDone   <-chan struct{}
 }
 
-func (GeneralActor *GeneralActor) StartBot(ctx context.Context) error {
+func (GeneralActor *GeneralActor) PrepareForTrading(ctx context.Context) error {
+	// ! при запуске статус Preparing
+	// ! если ошибка то Stopped
+	// ! если успех то Running
 
 	// получение баланса
 	err := GeneralActor.GetBotBalance(ctx)
@@ -52,11 +55,11 @@ func (GeneralActor *GeneralActor) StartBot(ctx context.Context) error {
 	return nil
 }
 
-func (a *GeneralActor) StopBot(ctx context.Context) error {
-	a.UserChannelStreamCancel()
+func (GeneralActor *GeneralActor) StopTrading(ctx context.Context) error {
+	GeneralActor.UserChannelStreamCancel()
 
 	select {
-	case <-a.UserChannelStreamDone:
+	case <-GeneralActor.UserChannelStreamDone:
 		return nil
 	case <-ctx.Done():
 		return ctx.Err()
