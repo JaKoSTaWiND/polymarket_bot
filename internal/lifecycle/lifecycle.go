@@ -2,9 +2,11 @@ package lifecycle
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"log/slog"
+	"math/big"
 
 	"github.com/JaKoSTaWiND/polymarket_bot/internal/states"
 )
@@ -15,11 +17,11 @@ var (
 
 type Lifecycle struct {
 	Logger       *slog.Logger
-	GeneralState *states.GeneralState
+	LifecycleState *states.LifecycleState
 }
 
 func (Lifecycle *Lifecycle) EnsureStatus(ctx context.Context, Allowed ...string) error {
-	CurrentStatus := Lifecycle.GeneralState.BotStatus
+	CurrentStatus := Lifecycle.LifecycleState.LifecycleStatus
 
 	if len(Allowed) == 0 {
 		return nil
@@ -70,14 +72,29 @@ func (Lifecycle *Lifecycle) ChangeStatus(
 		return err
 	}
 
-	PreviousStatus := Lifecycle.GeneralState.BotStatus
-	Lifecycle.GeneralState.BotStatus = RequestStatus
+	PreviousStatus := Lifecycle.LifecycleState.LifecycleStatus
+	Lifecycle.LifecycleState.LifecycleStatus = RequestStatus
 	Lifecycle.Logger.InfoContext(
 		ctx, "Статус бота изменен",
 		"previous_status", PreviousStatus,
 		"new_status", RequestStatus,
 	)
 	return nil
+}
+
+func (Lifecycle * Lifecycle) GenerateBotID() (string, error) {
+	const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	var id [16]byte
+	limit := big.NewInt(int64(len(alphabet)))
+
+	for i := range id {
+		index, err := rand.Int(rand.Reader, limit)
+		if err != nil {
+			return "", err
+		}
+		id[i] = alphabet[index.Int64()]
+	}
+	return string(id[:]), nil
 }
 
 func (Lifecycle *Lifecycle) StartBot(ctx context.Context) error {

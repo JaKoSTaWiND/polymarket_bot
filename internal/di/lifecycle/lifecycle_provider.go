@@ -7,6 +7,11 @@ import (
 	"github.com/JaKoSTaWiND/polymarket_bot/internal/states"
 )
 
-func LifecycleProvider(GeneralState *states.GeneralState, Logger *slog.Logger) *lifecycle.Lifecycle {
-	return &lifecycle.Lifecycle{GeneralState: GeneralState, Logger: Logger.With("component", "lifecycle", "bot_id", GeneralState.BotID)}
+func LifecycleProvider(LifecycleState *states.LifecycleState, Logger *slog.Logger) *lifecycle.Lifecycle {
+	return &lifecycle.Lifecycle{
+		LifecycleState: LifecycleState,
+		Logger: Logger.With(
+			"component", "lifecycle",
+			"bot_id", LifecycleState.BotID,
+		)}
 }
