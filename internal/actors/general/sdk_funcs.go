@@ -21,7 +21,7 @@ func (GeneralActor *GeneralActor) GetBotBalance(ctx context.Context) error {
 		return err
 	}
 
-	GeneralActor.GeneralState.Balance = Balance
+	GeneralActor.GeneralActorState.Balance = Balance
 	GeneralActor.Logger.InfoContext(
 		ctx, "Баланс бота получен",
 		"balance", Balance,
@@ -30,6 +30,7 @@ func (GeneralActor *GeneralActor) GetBotBalance(ctx context.Context) error {
 	return nil
 }
 
+// Connect User Channel
 func (GeneralActor *GeneralActor) ConnectUserChannel(ctx context.Context) (*websocket.Conn, error) {
 	return GeneralActor.SDKEngine.ConnectUserChannel(
 		ctx,

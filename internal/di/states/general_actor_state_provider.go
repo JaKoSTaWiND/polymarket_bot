@@ -9,7 +9,7 @@ import (
 	"go.uber.org/fx"
 )
 
-func CreateGeneralState(settings *internal.BootstrapSettings) (*states.GeneralState, error) {
+func CreateGeneralActorState(settings *internal.BootstrapSettings) (*states.GeneralActorState, error) {
 	var limit int
 	if settings != nil {
 		limit = settings.MaxTrackingMarkets
@@ -17,12 +17,12 @@ func CreateGeneralState(settings *internal.BootstrapSettings) (*states.GeneralSt
 	if limit < 0 {
 		return nil, errors.New("MaxTrackingMarkets должен быть неотрицательным")
 	}
-	return &states.GeneralState{
+	return &states.GeneralActorState{
 		MarketActorsByConditionID: make(map[string]*actors_market.MarketActor, limit),
 		MaxTrackingMarkets:        limit,
 	}, nil
 }
 
-func GeneralStateProvider() fx.Option {
-	return fx.Provide(CreateGeneralState)
+func GeneralActorStateProvider() fx.Option {
+	return fx.Provide(CreateGeneralActorState)
 }

@@ -37,7 +37,7 @@ package actors_general
 // // GeneralActor запускает бота и управляет реестром акторов рынков.
 // type GeneralActor struct {
 // 	Logger       *slog.Logger         // Журнал актора и создаваемых им акторов рынков.
-// 	GeneralState *states.GeneralState // Общее состояние с реестром и лимитом акторов.
+// 	GeneralActorState *states.GeneralActorState // Общее состояние с реестром и лимитом акторов.
 // 	Lifecycle    *lifecycle.Lifecycle // Управляет статусом бота при запуске.
 
 // 	APIs          *states.ApisState // Кошелёк и ключи для приватной подписки.
@@ -82,7 +82,7 @@ package actors_general
 // 		return fmt.Errorf("подписка User Channel: %w", err)
 // 	}
 
-// 	atomic.StoreUint64(&actor.GeneralState.Balance, balance)
+// 	atomic.StoreUint64(&actor.GeneralActorState.Balance, balance)
 // 	actor.Logger.InfoContext(ctx, "Получен стартовый баланс", "balance", balance)
 
 // 	// ReadUser поддерживает соединение и закрывает его перед возвратом.
@@ -117,7 +117,7 @@ package actors_general
 // 	actor.marketMu.Lock()
 // 	defer actor.marketMu.Unlock()
 
-// 	state := actor.GeneralState
+// 	state := actor.GeneralActorState
 // 	if marketActor, exists := state.MarketActorsByConditionID[market.ConditionID]; exists {
 // 		return marketActor, nil
 // 	}
@@ -135,7 +135,7 @@ package actors_general
 // 	actor.marketMu.Lock()
 // 	defer actor.marketMu.Unlock()
 
-// 	delete(actor.GeneralState.MarketActorsByConditionID, conditionID)
+// 	delete(actor.GeneralActorState.MarketActorsByConditionID, conditionID)
 // }
 
 // // StartTrackMarket подписывает оба исхода рынка с числовым marketID из Gamma.
@@ -157,7 +157,7 @@ package actors_general
 
 // 	market := marketActor.Market
 // 	// KillMarketActor мог удалить актор до захвата блокировки.
-// 	if actor.GeneralState.MarketActorsByConditionID[market.ConditionID] != marketActor {
+// 	if actor.GeneralActorState.MarketActorsByConditionID[market.ConditionID] != marketActor {
 // 		return fmt.Errorf("актор рынка %q удалён перед подпиской", marketID)
 // 	}
 // 	if _, subscribed := actor.subscribedMarkets[market.ConditionID]; subscribed {

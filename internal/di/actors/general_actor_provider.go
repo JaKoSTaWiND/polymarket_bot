@@ -11,15 +11,15 @@ import (
 
 func CreateGeneralActor(
 	Logger *slog.Logger,
-	GeneralState *states.GeneralState,
+	GeneralActorState *states.GeneralActorState,
 	Apis *states.ApisState,
 	SDKEngine sdk_engines.SDKEngineI,
 ) *actors_general.GeneralActor {
 	return &actors_general.GeneralActor{
-		Logger: Logger,
-		GeneralState:  GeneralState,
-		Apis: Apis,
-		SDKEngine: SDKEngine,
+		Logger:            Logger,
+		GeneralActorState: GeneralActorState,
+		Apis:              Apis,
+		SDKEngine:         SDKEngine,
 	}
 }
 

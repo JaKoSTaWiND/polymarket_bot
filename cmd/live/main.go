@@ -32,8 +32,8 @@ func main() {
 		//место под http server
 
 		// STATES
-		di_states.GeneralStateProvider(), // General State
-		di_states.ApisStateProvider(),    // APIs State
+		di_states.GeneralActorStateProvider(), // General State
+		di_states.ApisStateProvider(),         // APIs State
 
 		// SDK
 		di_sdk.SDKClientProvider(), // SDK Client

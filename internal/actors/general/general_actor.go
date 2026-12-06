@@ -10,7 +10,7 @@ import (
 
 type GeneralActor struct {
 	Logger                  *slog.Logger
-	GeneralState            *states.GeneralState
+	GeneralActorState       *states.GeneralActorState
 	Apis                    *states.ApisState
 	SDKEngine               sdk_engines.SDKEngineI
 	UserChannelStreamCancel context.CancelFunc
@@ -18,14 +18,13 @@ type GeneralActor struct {
 }
 
 func (GeneralActor *GeneralActor) StartBot(ctx context.Context) error {
-	Logger := GeneralActor.Logger.With("operation", "GeneralActor.StartBot")
 
 	// получение баланса
 	err := GeneralActor.GetBotBalance(ctx)
 	if err != nil {
 		return err
 	}
-	Logger.InfoContext(
+	GeneralActor.Logger.InfoContext(
 		ctx, "GeneralActor запустил функцию StartBot",
 	)
 
@@ -46,7 +45,7 @@ func (GeneralActor *GeneralActor) StartBot(ctx context.Context) error {
 
 		err := GeneralActor.SDKEngine.ReadUserChannel(StreamCtx, Conn)
 		if err != nil && StreamCtx.Err() == nil {
-			Logger.ErrorContext(StreamCtx, "Чтение User Channel завершилось с ошибкой", "error", err)
+			GeneralActor.Logger.ErrorContext(StreamCtx, "Чтение User Channel завершилось с ошибкой", "error", err)
 		}
 	}()
 
