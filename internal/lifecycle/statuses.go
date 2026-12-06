@@ -1,6 +1,7 @@
 package lifecycle
 
 const (
-	STARTED string = "Started"
-	RUNNING string = "Running"
+	STARTING string = "Starting"
+	STARTED  string = "Started"
+	RUNNING  string = "Running"
 )

@@ -32,7 +32,7 @@ func CreateLifecycleState() (*states.LifecycleState, error) {
 
 	return &states.LifecycleState{
 		BotID:           botID,
-		LifecycleStatus: lifecycle.STARTED,
+		LifecycleStatus: lifecycle.STARTING,
 	}, nil
 }
 

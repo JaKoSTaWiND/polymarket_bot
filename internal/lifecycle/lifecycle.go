@@ -98,10 +98,10 @@ func (Lifecycle * Lifecycle) GenerateBotID() (string, error) {
 }
 
 func (Lifecycle *Lifecycle) StartBot(ctx context.Context) error {
-	// поменять статус
 	err := Lifecycle.ChangeStatus(
 		ctx,
 		STARTED,
+		STARTING,
 	)
 	if err != nil {
 		Lifecycle.Logger.ErrorContext(
