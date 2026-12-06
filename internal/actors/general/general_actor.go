@@ -66,4 +66,9 @@ func (GeneralActor *GeneralActor) StopTrading(ctx context.Context) error {
 	}
 }
 
-// func CreateMarketActor
+/*
+func TrackMarket()
+	1) GetMarketByID
+	2) market channle suscribe / update
+	3) create market actor
+*/

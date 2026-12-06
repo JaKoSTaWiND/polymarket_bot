@@ -7,4 +7,5 @@ const (
 
 	// WEBSOCKET
 	USER_CHANNEL_WS_URL = "wss://ws-subscriptions-clob.polymarket.com/ws/user"
+	MARKET_CHANNEL_WS_URL = "wss://ws-subscriptions-clob.polymarket.com/ws/market"
 )

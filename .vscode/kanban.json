@@ -11,6 +11,10 @@
             "title": "To-Do",
             "tasks": [
                 {
+                    "text": "заполнить структуры в sdk/api/websocket",
+                    "id": "qgavxmhtv4z4ojwpwd2wmvf1"
+                },
+                {
                     "text": "internal/sdk/api/api.go\nразделить на mmarket_api websocket_api и тд\n\ninternal/sdk/engines/paper/api.go\nтоже разделить",
                     "id": "opz7k3pv50y7f5q3lxrtntuc"
                 }
@@ -59,5 +63,5 @@
     ],
     "autosave": true,
     "saveToFile": true,
-    "timestamp": 1796553063905
+    "timestamp": 1796567132780
 }

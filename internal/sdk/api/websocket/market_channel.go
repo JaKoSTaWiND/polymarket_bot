@@ -11,22 +11,22 @@ import (
 
 const marketChannelURL = "wss://ws-subscriptions-clob.polymarket.com/ws/market"
 
-// MarketChannelSubscriptionRequest задаёт начальную подписку на токены.
-type MarketChannelSubscriptionRequest struct {
-	AssetIDS             []string `json:"assets_ids"`                       // Идентификаторы токенов исходов.
-	Type                 string   `json:"type"`                             // Пустое значение при подписке заменяется на market.
-	InitialDump          *bool    `json:"initial_dump,omitempty"`           // nil включает начальный снимок по умолчанию.
-	Level                int      `json:"level,omitempty"`                  // Уровень от 1 до 3. При 0 сервер использует 2.
-	CustomFeatureEnabled bool     `json:"custom_feature_enabled,omitempty"` // Включает best_bid_ask, new_market и market_resolved.
-}
+// // MarketChannelSubscriptionRequest задаёт начальную подписку на токены.
+// type MarketChannelSubscriptionRequest struct {
+// 	AssetIDS             []string `json:"assets_ids"`                       // Идентификаторы токенов исходов.
+// 	Type                 string   `json:"type"`                             // Пустое значение при подписке заменяется на market.
+// 	InitialDump          *bool    `json:"initial_dump,omitempty"`           // nil включает начальный снимок по умолчанию.
+// 	Level                int      `json:"level,omitempty"`                  // Уровень от 1 до 3. При 0 сервер использует 2.
+// 	CustomFeatureEnabled bool     `json:"custom_feature_enabled,omitempty"` // Включает best_bid_ask, new_market и market_resolved.
+// }
 
-// MarketChannelUpdateRequest меняет набор токенов на открытом соединении.
-type MarketChannelUpdateRequest struct {
-	Operation            string   `json:"operation"`                        // subscribe или unsubscribe.
-	AssetIDS             []string `json:"assets_ids"`                       // Токены для добавления или удаления.
-	Level                int      `json:"level,omitempty"`                  // Уровень от 1 до 3. При 0 поле опускается.
-	CustomFeatureEnabled *bool    `json:"custom_feature_enabled,omitempty"` // nil пропускает поле, false передаётся явно.
-}
+// // MarketChannelUpdateRequest меняет набор токенов на открытом соединении.
+// type MarketChannelUpdateRequest struct {
+// 	Operation            string   `json:"operation"`                        // subscribe или unsubscribe.
+// 	AssetIDS             []string `json:"assets_ids"`                       // Токены для добавления или удаления.
+// 	Level                int      `json:"level,omitempty"`                  // Уровень от 1 до 3. При 0 поле опускается.
+// 	CustomFeatureEnabled *bool    `json:"custom_feature_enabled,omitempty"` // nil пропускает поле, false передаётся явно.
+// }
 
 // MarketChannelSubscribe открывает публичный канал и отправляет начальную подписку req.
 // ctx управляет подключением через dialer. При nil используются настройки Gorilla по умолчанию.
