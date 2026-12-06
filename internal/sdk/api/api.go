@@ -19,13 +19,12 @@ func (SDKClient *SDKClient) GetBalance(ctx context.Context, WalletAddress string
 
 /*==================================================== MARKETS ====================================================*/
 
-func (SDKClient *SDKClient) GetMarketByID(ctx context.Context, MarketID string) (sdk_api_markets.GetMarketByIDRes, error) {
-	Url := GAMMA_URL + "/markets/" + MarketID
-	Req := sdk_api_markets.GetMarketByIDReq{
-		Url: Url,
-		MarketID: MarketID,
-	}
-	Res, err := sdk_api_markets.GetMarketByID(ctx, SDKClient.Logger, SDKClient.HttpClient, Req)
+func (SDKClient *SDKClient) GetMarketByID(
+	ctx context.Context,
+	Req sdk_api_markets.GetMarketByIDReq,
+) (sdk_api_markets.GetMarketByIDRes, error) {
+	Url := GAMMA_URL + "/markets/" + Req.MarketID
+	Res, err := sdk_api_markets.GetMarketByID(ctx, SDKClient.Logger, SDKClient.HttpClient, Url, Req)
 	if err != nil {
 		return sdk_api_markets.GetMarketByIDRes{}, err
 	}

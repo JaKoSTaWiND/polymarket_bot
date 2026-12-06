@@ -1,7 +1,6 @@
 package sdk_api_markets
 
 type GetMarketByIDReq struct {
-	Url string
 	MarketID string
 }
 
@@ -15,6 +14,8 @@ type GetMarketByIDRes struct {
 	Fee           string
 	Outcomes      string // "[\"Yes\", \"No\"]"
 	OutcomePrices string // "[\"0.1525\", \"0.8475\"]"
+	Liquidity     string
+	Volume        string
 	Active        bool
 	Closed        bool
 	CreatedAt     string // "2026-11-23T15:02:00.989896Z"

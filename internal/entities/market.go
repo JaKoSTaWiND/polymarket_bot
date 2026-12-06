@@ -1,17 +1,21 @@
 package entities
 
-import "time"
-
 type Market struct {
-	MarketID    string
-	Slug        string
-	ConditionID string
-	Question    string
-	EndDate     *time.Time // "2023-11-07T05:31:56Z"
-	StartDate   *time.Time // "2023-11-07T05:31:56Z"
-	Liquidity   int64      // Ликвидность рынка из Gamma в миллионных долях.
-	Volume      int64      // Общий объём торгов из Gamma в миллионных долях.
+	MarketID      string
+	Question      string
+	ConditionID   string
+	Slug          string
+	EndDate       string //"2023-11-07T05:31:56Z"
+	StartDate     string // "2023-11-07T05:31:56Z"
+	Fee           string
+	Liquidity     string
+	Volume        string
+	Active        bool
+	Closed        bool
+	CreatedAt     string // "2026-11-23T15:02:00.989896Z"
+	UpdatedAt     string // "2026-11-23T15:02:00.989896Z"
 
+	// ! бля вообще вопрос надо ли мне передавать токены если у меня цены и тд храниться в ордербуке????
 	PrimaryToken   Token
 	SecondaryToken Token
 }

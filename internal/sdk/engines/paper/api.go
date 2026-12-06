@@ -3,7 +3,10 @@ package sdk_engines_paper
 import (
 	"context"
 
+	"github.com/JaKoSTaWiND/polymarket_bot/internal/entities"
+	sdk_api_markets "github.com/JaKoSTaWiND/polymarket_bot/internal/sdk/api/markets"
 	sdk_api_websocket "github.com/JaKoSTaWiND/polymarket_bot/internal/sdk/api/websocket"
+	sdk_engines "github.com/JaKoSTaWiND/polymarket_bot/internal/sdk/engines"
 	"github.com/gorilla/websocket"
 )
 
@@ -29,6 +32,73 @@ func (SDKPaperEngine *SDKPaperEngine) GetBalance(ctx context.Context, WalletAddr
 		return 0, err
 	}
 	return Balance, err // дает 10_000 долларов на счет
+}
+
+/*==================================================== MARKET ====================================================*/
+
+func (SDKPaperEngine *SDKPaperEngine) GetMarketByID(ctx context.Context, MarketID string) (entities.Market, error) {
+	Req := sdk_api_markets.GetMarketByIDReq{
+		MarketID: MarketID,
+	}
+	RawMarket, err := SDKPaperEngine.SDKClient.GetMarketByID(ctx, Req)
+	if err != nil {
+		return entities.Market{}, err
+	}
+
+	// получение пар токенов
+	PrimaryAssetID, SecondaryAssetID, err := sdk_engines.ParseStringPair(RawMarket.ClobTokensIds)
+	if err != nil {
+		return entities.Market{}, err
+	}
+	PrimaryOutcome, SecondaryOutcome, err := sdk_engines.ParseStringPair(RawMarket.Outcomes)
+	if err != nil {
+		return entities.Market{}, err
+	}
+	PrimaryOutcomePriceStr, SecondaryOutcomePriceStr, err := sdk_engines.ParseStringPair(RawMarket.OutcomePrices)
+	if err != nil {
+		return entities.Market{}, err
+	}
+
+	PrimaryOutcomePrice, err := SDKPaperEngine.SDKEngine.FromStr(ctx, PrimaryOutcomePriceStr)
+	if err != nil {
+		return entities.Market{}, err
+	}
+	SecondaryOutcomePrice, err := SDKPaperEngine.SDKEngine.FromStr(ctx, SecondaryOutcomePriceStr)
+	if err != nil {
+		return entities.Market{}, err
+	}
+
+	// сборка токенов
+	PrimaryToken := entities.Token{
+		AssetID: PrimaryAssetID,
+		Outcome: PrimaryOutcome,
+		Price:   PrimaryOutcomePrice,
+	}
+	SecondaryToken := entities.Token{
+		AssetID: SecondaryAssetID,
+		Outcome: SecondaryOutcome,
+		Price:   SecondaryOutcomePrice,
+	}
+
+	Market := entities.Market{
+		MarketID:       RawMarket.MarketID,
+		Question:       RawMarket.Question,
+		ConditionID:    RawMarket.ConditionID,
+		Slug:           RawMarket.Slug,
+		EndDate:        RawMarket.EndDate,
+		StartDate:      RawMarket.StartDate,
+		Fee:            RawMarket.Fee,
+		Liquidity:      RawMarket.Liquidity,
+		Volume:         RawMarket.Volume,
+		Active:         RawMarket.Active,
+		Closed:         RawMarket.Closed,
+		CreatedAt:      RawMarket.CreatedAt,
+		UpdatedAt:      RawMarket.UpdatedAt,
+		PrimaryToken:   PrimaryToken,
+		SecondaryToken: SecondaryToken,
+	}
+
+	return Market, nil
 }
 
 /*==================================================== WEBSOCKET ====================================================*/

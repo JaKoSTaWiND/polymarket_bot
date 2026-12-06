@@ -11,10 +11,11 @@ func GetMarketByID(
 	ctx context.Context,
 	Logger *slog.Logger,
 	HttpClient *http.Client,
+	Url string,
 	Req GetMarketByIDReq,
 ) (GetMarketByIDRes, error) {
 
-	Resp, err := HttpClient.Get(Req.Url)
+	Resp, err := HttpClient.Get(Url)
 	if err != nil {
 		return GetMarketByIDRes{}, err
 	}

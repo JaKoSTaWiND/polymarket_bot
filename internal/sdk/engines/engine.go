@@ -3,6 +3,7 @@ package sdk_engines
 import (
 	"context"
 
+	"github.com/JaKoSTaWiND/polymarket_bot/internal/entities"
 	sdk_api "github.com/JaKoSTaWiND/polymarket_bot/internal/sdk/api"
 	"github.com/gorilla/websocket"
 )
@@ -16,6 +17,10 @@ type SDKEngineI interface {
 	/*==================================================== OTHER ====================================================*/
 
 	GetBalance(ctx context.Context, WalletAddress string) (int64, error)
+
+	/*==================================================== MARKETS ====================================================*/
+	
+	GetMarketByID(ctx context.Context, MarketID string) (entities.Market, error)
 
 	/*==================================================== WEBSOCKET ====================================================*/
 
