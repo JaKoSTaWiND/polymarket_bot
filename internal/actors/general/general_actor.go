@@ -17,10 +17,6 @@ type GeneralActor struct {
 	UserChannelStreamDone   <-chan struct{}
 }
 
-type GeneralActorI interface {
-
-}
-
 func (GeneralActor *GeneralActor) StartTrading(ctx context.Context) error {
 	// ! при запуске статус Preparing
 	// ! если ошибка то Stopped

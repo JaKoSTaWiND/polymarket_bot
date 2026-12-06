@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/JaKoSTaWiND/polymarket_bot/internal/entities"
 	"github.com/gorilla/websocket"
 )
 
@@ -34,7 +35,9 @@ func (GeneralActor *GeneralActor) GetBotBalance(ctx context.Context) error {
 
 /*==================================================== MARKETS ====================================================*/
 
-
+func (GeneralActor *GeneralActor) GetMarketByID(ctx context.Context, MarketID string) (entities.Market, error) {
+	return GeneralActor.SDKEngine.GetMarketByID(ctx, MarketID)
+}
 
 /*==================================================== WEBSOCKET ====================================================*/
 
