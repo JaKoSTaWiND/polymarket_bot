@@ -115,7 +115,7 @@ func (SDKPaperEngine *SDKPaperEngine) ConnectUserChannel(
 	req.Auth.Secret = secret
 	req.Auth.Passphrase = passphrase
 
-	return SDKPaperEngine.SDKEngine.SDKClient.ConnectUserChannel(ctx, req)
+	return SDKPaperEngine.SDKClient.ConnectUserChannel(ctx, req)
 }
 
 func (SDKPaperEngine *SDKPaperEngine) OnUserChannelMessage(ctx context.Context, Event sdk_api_websocket.UserChannelEvent) error {
@@ -155,7 +155,7 @@ func (SDKPaperEngine *SDKPaperEngine) ConnectMarketChannel(
 		CustomFeatureEnabled: CustomFeatureEnabled,
 	}
 
-	return SDKPaperEngine.SDKEngine.SDKClient.ConnectMarketChannel(ctx, Req)
+	return SDKPaperEngine.SDKClient.ConnectMarketChannel(ctx, Req)
 }
 
 func (SDKPaperEngine *SDKPaperEngine) UpdateMarketChannel(
@@ -172,7 +172,7 @@ func (SDKPaperEngine *SDKPaperEngine) UpdateMarketChannel(
 		CustomFeatureEnabled: CustomFeatureEnabled,
 	}
 
-	return SDKPaperEngine.SDKEngine.SDKClient.UpdateMarketChannel(ctx, Conn, Req)
+	return SDKPaperEngine.SDKClient.UpdateMarketChannel(ctx, Conn, Req)
 }
 
 
