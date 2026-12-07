@@ -31,5 +31,7 @@ type SDKEngineI interface {
 
 	/*---- MARKET CHANNEL ----*/
 	
-	
+	ConnectMarketChannel(ctx context.Context, AssetIDS []string, InitialDump bool, CustomFeatureEnabled bool) (*websocket.Conn, error)
+	UpdateMarketChannel(ctx context.Context, Conn *websocket.Conn, Operation string, AssetIDS []string, CustomFeatureEnabled bool) error
+	ReadMarketChannel(ctx context.Context, Conn *websocket.Conn) error
 }
