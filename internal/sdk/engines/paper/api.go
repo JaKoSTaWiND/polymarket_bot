@@ -103,7 +103,9 @@ func (SDKPaperEngine *SDKPaperEngine) GetMarketByID(ctx context.Context, MarketI
 
 /*==================================================== WEBSOCKET ====================================================*/
 
-func (e *SDKPaperEngine) ConnectUserChannel(
+/*---- USER CHANNEL ----*/
+
+func (SDKPaperEngine *SDKPaperEngine) ConnectUserChannel(
 	ctx context.Context, apiKey, secret, passphrase string,
 ) (*websocket.Conn, error) {
 	req := sdk_api_websocket.UserChannelSubscriptionRequest{
@@ -113,7 +115,7 @@ func (e *SDKPaperEngine) ConnectUserChannel(
 	req.Auth.Secret = secret
 	req.Auth.Passphrase = passphrase
 
-	return e.SDKEngine.SDKClient.ConnectUserChannel(ctx, req)
+	return SDKPaperEngine.SDKEngine.SDKClient.ConnectUserChannel(ctx, req)
 }
 
 func (SDKPaperEngine *SDKPaperEngine) OnUserChannelMessage(ctx context.Context, Event sdk_api_websocket.UserChannelEvent) error {
@@ -135,4 +137,71 @@ func (SDKPaperEngine *SDKPaperEngine) OnUserChannelMessage(ctx context.Context, 
 
 func (SDKPaperEngine *SDKPaperEngine) ReadUserChannel(ctx context.Context, conn *websocket.Conn) error {
 	return SDKPaperEngine.SDKClient.ReadUserChannel(ctx, conn, SDKPaperEngine.OnUserChannelMessage)
+}
+
+/*---- MARKET CHANNEL----*/
+
+func (SDKPaperEngine *SDKPaperEngine) ConnectMarketChannel(
+	ctx context.Context,
+	AssetIDS []string,
+	InitialDump bool,
+	CustomFeatureEnabled bool,
+) (*websocket.Conn, error) {
+	Req := sdk_api_websocket.MarketChannelSubscriptionRequest{
+		AssetIDS:             AssetIDS,
+		Type:                 "market",
+		InitialDump:          InitialDump,
+		Level:                2,
+		CustomFeatureEnabled: CustomFeatureEnabled,
+	}
+
+	return SDKPaperEngine.SDKEngine.SDKClient.ConnectMarketChannel(ctx, Req)
+}
+
+func (SDKPaperEngine *SDKPaperEngine) UpdateMarketChannel(
+	ctx context.Context,
+	Conn *websocket.Conn,
+	Operation string,
+	AssetIDS []string,
+	CustomFeatureEnabled bool,
+) error {
+	Req := sdk_api_websocket.MarketChannelSubscribtionUpdate{
+		Operation:            Operation,
+		AssetIDS:             AssetIDS,
+		Level:                2,
+		CustomFeatureEnabled: CustomFeatureEnabled,
+	}
+
+	return SDKPaperEngine.SDKEngine.SDKClient.UpdateMarketChannel(ctx, Conn, Req)
+}
+
+
+func (SDKPaperEngine *SDKPaperEngine) OnMarketChannelMessage(
+	ctx context.Context,
+	Events []sdk_api_websocket.MarketChannelEvent,
+) error {
+	for _, Event := range Events {
+		switch Msg := Event.(type) {
+		case *sdk_api_websocket.MarketChannelOrderbookSnapshotEvent:
+			SDKPaperEngine.Logger.DebugContext(
+				ctx, "Получен снимок стакана",
+				"asset_id", Msg.AssetID,
+			)
+		case *sdk_api_websocket.MarketChannelPriceChangeEvent:
+			SDKPaperEngine.Logger.DebugContext(
+				ctx, "Получены изменения стакана",
+				"condition_id", Msg.ConditionID,
+			)
+		}
+	}
+	return nil
+}
+
+func (SDKPaperEngine *SDKPaperEngine) ReadMarketChannel(
+	ctx context.Context,
+	Conn *websocket.Conn,
+) error {
+	return SDKPaperEngine.SDKClient.ReadMarketChannel(
+		ctx, Conn, SDKPaperEngine.OnMarketChannelMessage,
+	)
 }

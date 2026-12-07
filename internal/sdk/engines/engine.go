@@ -24,6 +24,12 @@ type SDKEngineI interface {
 
 	/*==================================================== WEBSOCKET ====================================================*/
 
+	/*---- USER CHANNEL ----*/
+	
 	ConnectUserChannel(ctx context.Context, ApiKey string, Secret string, Passphrase string) (*websocket.Conn, error)
 	ReadUserChannel(ctx context.Context, Conn *websocket.Conn) error
+
+	/*---- MARKET CHANNEL ----*/
+	
+	
 }
