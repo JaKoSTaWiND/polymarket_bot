@@ -35,23 +35,10 @@ func ReadUserChannel(
 	ctx context.Context,
 	Conn *websocket.Conn,
 ) (UserChannelEvent, error) {
-	StreamCtx, cancel := context.WithCancel(ctx)
-	Done := make(chan struct{})
-
-	go func() {
-		<-StreamCtx.Done()
-		_ = Conn.Close()
-	}()
-	defer func() {
-		cancel()
-		<-Done
-	}()
-
 	for {
 		_, Payload, err := Conn.ReadMessage()
-		Cause := context.Cause(StreamCtx)
-		if Cause != nil {
-			return nil, Cause
+		if cause := context.Cause(ctx); cause != nil {
+			return nil, cause
 		}
 		if err != nil {
 			return nil, err
@@ -60,12 +47,7 @@ func ReadUserChannel(
 			continue
 		}
 
-		Event, err := DecodeUserChannelEvent(StreamCtx, Payload)
-		if err != nil {
-			return nil, err
-		}
-
-		return Event, nil
+		return DecodeUserChannelEvent(ctx, Payload)
 	}
 }
 

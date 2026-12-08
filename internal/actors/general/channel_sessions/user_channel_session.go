@@ -83,7 +83,7 @@ func (UserChannelSession *UserChannelSession) Connect(
 			Results <- transport_ws.Ping(StreamCtx, Conn, &UserChannelSession.WriteMutex, "PING")
 		}()
 
-		err := Results
+		err := <- Results
 		if err != nil && StreamCtx.Err() == nil {
 			return
 		}
