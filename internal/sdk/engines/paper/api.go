@@ -118,25 +118,8 @@ func (SDKPaperEngine *SDKPaperEngine) ConnectUserChannel(
 	return SDKPaperEngine.SDKClient.ConnectUserChannel(ctx, req)
 }
 
-func (SDKPaperEngine *SDKPaperEngine) OnUserChannelMessage(ctx context.Context, Event sdk_api_websocket.UserChannelEvent) error {
-	switch Msg := Event.(type) {
-	case *sdk_api_websocket.UserChannelOrderEvent:
-		SDKPaperEngine.Logger.DebugContext(
-			ctx, "Получен Order",
-			"order_id", Msg.OrderID,
-		)
-	case *sdk_api_websocket.UserChannelTradeEvent:
-		SDKPaperEngine.Logger.DebugContext(
-			ctx, "Получен Trade",
-			"trade_id", Msg.TradeID,
-		)
-	}
-	return nil
-
-}
-
-func (SDKPaperEngine *SDKPaperEngine) ReadUserChannel(ctx context.Context, conn *websocket.Conn) error {
-	return SDKPaperEngine.SDKClient.ReadUserChannel(ctx, conn, SDKPaperEngine.OnUserChannelMessage)
+func (SDKPaperEngine *SDKPaperEngine) ReadUserChannel(ctx context.Context, Conn *websocket.Conn) (sdk_api_websocket.UserChannelEvent, error) {
+	return SDKPaperEngine.SDKClient.ReadUserChannel(ctx, Conn)
 }
 
 /*---- MARKET CHANNEL----*/

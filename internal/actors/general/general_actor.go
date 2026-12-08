@@ -9,12 +9,12 @@ import (
 )
 
 type GeneralActor struct {
-	Logger                  *slog.Logger
-	GeneralActorState       *states.GeneralActorState
-	Apis                    *states.ApisState
-	SDKEngine               sdk_engines.SDKEngineI
-	UserChannelStreamCancel context.CancelFunc
-	UserChannelStreamDone   <-chan struct{}
+	Logger            *slog.Logger
+	GeneralActorState *states.GeneralActorState
+	Apis              *states.ApisState
+	SDKEngine         sdk_engines.SDKEngineI
+
+	/*---- WS CHANNELS ----*/
 }
 
 func (GeneralActor *GeneralActor) StartTrading(ctx context.Context) error {
@@ -22,7 +22,7 @@ func (GeneralActor *GeneralActor) StartTrading(ctx context.Context) error {
 	// ! если ошибка то Stopped
 	// ! если успех то Running
 
-	// получение баланса
+	// 1) получение баланса
 	err := GeneralActor.GetBotBalance(ctx)
 	if err != nil {
 		return err
@@ -31,7 +31,7 @@ func (GeneralActor *GeneralActor) StartTrading(ctx context.Context) error {
 		ctx, "GeneralActor запустил функцию StartBot",
 	)
 
-	// подписка на User Channel
+	// 2) подписка на User Channel
 	Conn, err := GeneralActor.ConnectUserChannel(ctx)
 	if err != nil {
 		return err
@@ -39,6 +39,7 @@ func (GeneralActor *GeneralActor) StartTrading(ctx context.Context) error {
 
 	StreamCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 	Done := make(chan struct{})
+	GeneralActor.UserChannelConn = Conn // Хранит Conn для User Channel
 	GeneralActor.UserChannelStreamCancel = cancel
 	GeneralActor.UserChannelStreamDone = Done
 
@@ -72,3 +73,35 @@ func TrackMarket()
 	2) market channle suscribe / update
 	3) create market actor
 */
+
+// // !
+// func (GeneralActor *GeneralActor) TrackMarket(
+// 	ctx context.Context,
+// 	MarketID string,
+// ) (*actors_market.MarketActor, error) {
+// 	// 1) получаем информацию о маркете
+// 	Market, err := GeneralActor.GetMarketByID(ctx, MarketID)
+// 	if err != nil {
+// 		return &actors_market.MarketActor{}, err
+// 	}
+
+// 	// 2) CreateMarketActor()
+
+// 	// 3) subscribe / update на Market Channel
+// 	if GeneralActor.MarketChannelStreamDone == nil { // Соединения с Market Channel нет
+// 		// если сабскрайба нет, ConnectMarketChannel()
+// 		AssetIDS := Market.GetAssetIDS(ctx)
+
+// 		Conn, err := GeneralActor.ConnectMarketChannel(ctx, AssetIDS, true, true)
+// 		if err != nil {
+// 			return &actors_market.MarketActor{}, err
+// 		}
+
+// 		GeneralActor.MarketChannelConn = Conn // Хранит Conn для MarketActor
+
+// 	} else {
+// 		// если уже отслеживается рынок то UpdateMarketChannel()
+// 	}
+
+// 	// ) CreateMarketActor()
+// }

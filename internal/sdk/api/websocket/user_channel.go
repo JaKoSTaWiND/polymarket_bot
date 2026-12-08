@@ -34,8 +34,7 @@ func UserChannelSubscribe(
 func ReadUserChannel(
 	ctx context.Context,
 	Conn *websocket.Conn,
-	OnMessage func(context.Context, UserChannelEvent) error,
-) error {
+) (UserChannelEvent, error) {
 	StreamCtx, cancel := context.WithCancel(ctx)
 	Done := make(chan struct{})
 
@@ -52,10 +51,10 @@ func ReadUserChannel(
 		_, Payload, err := Conn.ReadMessage()
 		Cause := context.Cause(StreamCtx)
 		if Cause != nil {
-			return Cause
+			return nil, Cause
 		}
 		if err != nil {
-			return nil
+			return nil, err
 		}
 		if string(Payload) == "PONG" {
 			continue
@@ -63,12 +62,10 @@ func ReadUserChannel(
 
 		Event, err := DecodeUserChannelEvent(StreamCtx, Payload)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		err = OnMessage(StreamCtx, Event)
-		if err != nil {
-			return err
-		}
+
+		return Event, nil
 	}
 }
 

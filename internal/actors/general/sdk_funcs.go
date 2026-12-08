@@ -41,7 +41,8 @@ func (GeneralActor *GeneralActor) GetMarketByID(ctx context.Context, MarketID st
 
 /*==================================================== WEBSOCKET ====================================================*/
 
-// Connect User Channel
+/*---- USER CHANNEL ----*/
+
 func (GeneralActor *GeneralActor) ConnectUserChannel(ctx context.Context) (*websocket.Conn, error) {
 	return GeneralActor.SDKEngine.ConnectUserChannel(
 		ctx,
@@ -50,3 +51,20 @@ func (GeneralActor *GeneralActor) ConnectUserChannel(ctx context.Context) (*webs
 		GeneralActor.Apis.PolyPassphrase,
 	)
 }
+
+/*---- MARKET CHANNEL ----*/
+
+func (GeneralActor *GeneralActor) ConnectMarketChannel(
+	ctx context.Context,
+	AssetIDS []string,
+	InitialDump bool,
+	CustomFeatureEnabled bool,
+) (*websocket.Conn, error) {
+	return GeneralActor.SDKEngine.ConnectMarketChannel(
+		ctx,
+		AssetIDS,
+		InitialDump,
+		CustomFeatureEnabled,
+	)
+}
+

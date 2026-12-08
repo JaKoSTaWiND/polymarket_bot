@@ -48,9 +48,8 @@ func (SDKClient *SDKClient) ConnectUserChannel(
 func (SDKClient *SDKClient) ReadUserChannel(
 	ctx context.Context,
 	Conn *websocket.Conn,
-	OnMessage func(context.Context, sdk_api_websocket.UserChannelEvent) error,
-) error {
-	return sdk_api_websocket.ReadUserChannel(ctx, Conn, OnMessage)
+) (sdk_api_websocket.UserChannelEvent, error ){
+	return sdk_api_websocket.ReadUserChannel(ctx, Conn)
 }
 
 /*---- MARKET CHANNEL ----*/
