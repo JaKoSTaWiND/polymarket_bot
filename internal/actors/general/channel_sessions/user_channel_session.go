@@ -2,6 +2,7 @@ package actors_general
 
 import (
 	"context"
+	"sync"
 
 	sdk_api_websocket "github.com/JaKoSTaWiND/polymarket_bot/internal/sdk/api/websocket"
 	sdk_engines "github.com/JaKoSTaWiND/polymarket_bot/internal/sdk/engines"
@@ -9,16 +10,6 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-// Я бы в твоём случае положил UserChannelEvents в UserChannelSession. Сессия выдаёт поток событий User Channel, а GeneralActor его читает. Для этого у сессии можно сделать метод Events() <-chan UserChannelEvent. Тогда сессия может писать в канал, а актору доступно только чтение.
-
-// Поток получается такой:
-
-// 1. GeneralActor вызывает userSession.Connect(...).
-// 2. Сессия открывает соединение и запускает одну горутину с SDKEngine.ReadUserChannel.
-// 3. SDK декодирует сообщение. SDKPaperEngine.OnUserChannelMessage обрабатывает его по правилам движка и через переданную функцию publish передаёт результат в канал сессии.
-// 4. GeneralActor читает из userSession.Events() и направляет событие нужному MarketActor. Перекладывать его во второй канал GeneralActor.UserChannelEvents уже незачем.
-
-// С MarketChannelSession можно поступить так же. Тогда у GeneralActor один цикл с select, который слушает userSession.Events() и marketSession.Events().
 
 type UserChannelSession struct {
 	SDKEngine               sdk_engines.SDKEngineI
@@ -26,9 +17,9 @@ type UserChannelSession struct {
 	UserChannelEvents       chan sdk_api_websocket.UserChannelEvent
 	UserChannelStreamCancel context.CancelFunc
 	UserChannelStreamDone   <-chan struct{}
+	WriteMutex              sync.Mutex
 }
 
-/*---- UserChannelEvents funcs ----*/
 func (UserChannelSession *UserChannelSession) UserChannelEventsWriter(
 	ctx context.Context,
 	Event sdk_api_websocket.UserChannelEvent,
@@ -40,6 +31,22 @@ func (UserChannelSession *UserChannelSession) UserChannelEventsWriter(
 		return ctx.Err()
 	}
 }
+
+// func (UserChannelSession *UserChannelSession) UserChannelEventsReader(
+// 	ctx context.Context,
+// ) sdk_api_websocket.UserChannelEvent {
+// 	for {
+// 		select {
+// 		case Event, ok := <- UserChannelSession.UserChannelEvents:
+// 			if !ok {
+// 				return nil
+// 			}
+// 			return Event
+// 		case <- ctx.Done():
+// 			return nil
+// 		}
+// 	}
+// }
 
 func (UserChannelSession *UserChannelSession) Connect(
 	ctx context.Context,
@@ -53,17 +60,53 @@ func (UserChannelSession *UserChannelSession) Connect(
 	if err != nil {
 		return err
 	}
-	UserChannelSession.UserChannelConn = Conn
 
-	go UserChannelSession.SDKEngine.ReadUserChannel(ctx, Conn)
-	go transport_ws.KeepSubscription(ctx, Conn, "PING")
+	StreamCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	Done := make(chan struct{})
+
+	UserChannelSession.UserChannelConn = Conn
+	UserChannelSession.UserChannelStreamCancel = cancel
+	UserChannelSession.UserChannelStreamDone = Done
+
+	// Если горутина ReadUserChannel завершается, то главная горутина вызывает cancel
+	// После Ждет завершения горутины Ping и вызывает Conn.Close()
+	go func() {
+		defer close(Done)
+
+		Results := make(chan error, 2)
+
+		go func() {
+			Results <- UserChannelSession.ReadUserChannel(StreamCtx, Conn)
+		}()
+
+		go func() {
+			Results <- transport_ws.Ping(StreamCtx, Conn, &UserChannelSession.WriteMutex, "PING")
+		}()
+
+		err := Results
+		if err != nil && StreamCtx.Err() == nil {
+			return
+		}
+
+		cancel()
+		Conn.Close()
+		<-Results
+	}()
 	return nil
 }
 
 func (UserChannelSession *UserChannelSession) ReadUserChannel(
 	ctx context.Context,
 	Conn *websocket.Conn,
-) {
-	UserChannelSession.SDKEngine.ReadUserChannel(ctx, Conn)
-	
+) error {
+	for {
+		Event, err := UserChannelSession.SDKEngine.ReadUserChannel(ctx, Conn)
+		if err != nil {
+			return err
+		}
+
+		if err := UserChannelSession.UserChannelEventsWriter(ctx, Event); err != nil {
+			return err
+		}
+	}
 }
