@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 
-	transport_ws "github.com/JaKoSTaWiND/polymarket_bot/internal/transport/ws"
 	"github.com/gorilla/websocket"
 )
 
@@ -37,17 +36,15 @@ func ReadUserChannel(
 	Conn *websocket.Conn,
 	OnMessage func(context.Context, UserChannelEvent) error,
 ) error {
-	StreamCtx, cancel := context.WithCancelCause(ctx)
+	StreamCtx, cancel := context.WithCancel(ctx)
 	Done := make(chan struct{})
 
 	go func() {
-		defer close(Done)
-		defer Conn.Close()
-		err := transport_ws.KeepSubscription(StreamCtx, Conn, "PING")
-		cancel(err)
+		<-StreamCtx.Done()
+		_ = Conn.Close()
 	}()
 	defer func() {
-		cancel(nil)
+		cancel()
 		<-Done
 	}()
 
