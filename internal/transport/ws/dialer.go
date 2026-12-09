@@ -2,6 +2,7 @@ package transport_ws
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -12,25 +13,33 @@ func WSDialer() *websocket.Dialer {
 	return &Dialer
 }
 
-func KeepSubscription(ctx context.Context, Conn *websocket.Conn, Text string) error {
+func Ping(
+	ctx context.Context,
+	Conn *websocket.Conn,
+	WriteMutex *sync.Mutex,
+	Message string,
+) error {
 	Ticker := time.NewTicker(5 * time.Second)
 	defer Ticker.Stop()
 
-	Payload := []byte(Text)
+	Payload := []byte(Message)
+
 	for {
 		select {
-		case <- ctx.Done():
+		case <-ctx.Done():
 			return ctx.Err()
-		case <- Ticker.C:
+		case <-Ticker.C:
+			WriteMutex.Lock()
 			err := Conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
-			if err != nil {
-				return err
+			if err == nil {
+				err = Conn.WriteMessage(websocket.TextMessage, Payload)
 			}
+			WriteMutex.Unlock()
 
-			err = Conn.WriteMessage(websocket.TextMessage, Payload)
 			if err != nil {
 				return err
 			}
 		}
 	}
+
 }

@@ -9,6 +9,6 @@ import (
 
 type SDKPaperEngine struct {
 	Logger *slog.Logger
-	sdk_engines.SDKEngine
-	*sdk_api.SDKClient // Общий с SDKEngine клиент из DI.
+	SDKEngine sdk_engines.SDKEngine
+	SDKClient *sdk_api.SDKClient
 }

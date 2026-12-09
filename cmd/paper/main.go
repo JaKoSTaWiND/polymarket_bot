@@ -52,7 +52,7 @@ func main() {
 		// StartBot
 		fx.Invoke(func(lc fx.Lifecycle, Lifecycle *lifecycle.Lifecycle, GeneralActor *actors_general.GeneralActor) {
 			lc.Append(fx.Hook{OnStart: Lifecycle.StartBot})
-			lc.Append(fx.Hook{OnStart: GeneralActor.StartBot, OnStop: GeneralActor.StopBot})
+			lc.Append(fx.Hook{OnStart: GeneralActor.StartTrading})
 		}),
 	)
 

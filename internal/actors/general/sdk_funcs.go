@@ -4,8 +4,11 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/JaKoSTaWiND/polymarket_bot/internal/entities"
 	"github.com/gorilla/websocket"
 )
+
+/*==================================================== OTHER ====================================================*/
 
 // Get Bot Balance
 func (GeneralActor *GeneralActor) GetBotBalance(ctx context.Context) error {
@@ -30,12 +33,27 @@ func (GeneralActor *GeneralActor) GetBotBalance(ctx context.Context) error {
 	return nil
 }
 
-// Connect User Channel
-func (GeneralActor *GeneralActor) ConnectUserChannel(ctx context.Context) (*websocket.Conn, error) {
-	return GeneralActor.SDKEngine.ConnectUserChannel(
+/*==================================================== MARKETS ====================================================*/
+
+func (GeneralActor *GeneralActor) GetMarketByID(ctx context.Context, MarketID string) (entities.Market, error) {
+	return GeneralActor.SDKEngine.GetMarketByID(ctx, MarketID)
+}
+
+/*==================================================== WEBSOCKET ====================================================*/
+
+/*---- MARKET CHANNEL ----*/
+
+func (GeneralActor *GeneralActor) ConnectMarketChannel(
+	ctx context.Context,
+	AssetIDS []string,
+	InitialDump bool,
+	CustomFeatureEnabled bool,
+) (*websocket.Conn, error) {
+	return GeneralActor.SDKEngine.ConnectMarketChannel(
 		ctx,
-		GeneralActor.Apis.PolyApiKey,
-		GeneralActor.Apis.PolySecret,
-		GeneralActor.Apis.PolyPassphrase,
+		AssetIDS,
+		InitialDump,
+		CustomFeatureEnabled,
 	)
 }
+
