@@ -11,6 +11,10 @@
             "title": "To-Do",
             "tasks": [
                 {
+                    "text": "",
+                    "id": "kl24dwz2arp5je0fp9e5vjpd"
+                },
+                {
                     "text": "заполнить структуры в sdk/api/websocket",
                     "id": "qgavxmhtv4z4ojwpwd2wmvf1"
                 },
@@ -63,5 +67,5 @@
     ],
     "autosave": true,
     "saveToFile": true,
-    "timestamp": 1796567132780
+    "timestamp": 1796819000418
 }

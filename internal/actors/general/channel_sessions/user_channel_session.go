@@ -1,4 +1,4 @@
-package actors_general
+package actors_general_channel_sessions
 
 import (
 	"context"
@@ -53,12 +53,12 @@ func (UserChannelSession *UserChannelSession) Connect(
 	ApiKey string,
 	Secret string,
 	Passphrase string,
-) error {
+) (context.Context, error) {
 	Conn, err := UserChannelSession.SDKEngine.ConnectUserChannel(
 		ctx, ApiKey, Secret, Passphrase,
 	)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	StreamCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
@@ -71,6 +71,7 @@ func (UserChannelSession *UserChannelSession) Connect(
 	// Если горутина ReadUserChannel завершается, то главная горутина вызывает cancel
 	// После Ждет завершения горутины Ping и вызывает Conn.Close()
 	go func() {
+		// При ошибке WebSocket пропускается очистка. Если чтение или ping возвращает ошибку, сессия закрывает Done, пропуская cancel(), Conn.Close() и ожидание второй горутины. Ошибка до GeneralActor тоже не доходит
 		defer close(Done)
 
 		Results := make(chan error, 2)
@@ -92,7 +93,7 @@ func (UserChannelSession *UserChannelSession) Connect(
 		Conn.Close()
 		<-Results
 	}()
-	return nil
+	return StreamCtx, nil
 }
 
 func (UserChannelSession *UserChannelSession) ReadUserChannel(

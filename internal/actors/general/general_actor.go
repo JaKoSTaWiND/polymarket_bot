@@ -2,8 +2,12 @@ package actors_general
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 
+	actors_general_channel_sessions "github.com/JaKoSTaWiND/polymarket_bot/internal/actors/general/channel_sessions"
+	actors_general_market_actor_manager "github.com/JaKoSTaWiND/polymarket_bot/internal/actors/general/managers/market_actor_manager"
+	sdk_api_websocket "github.com/JaKoSTaWiND/polymarket_bot/internal/sdk/api/websocket"
 	sdk_engines "github.com/JaKoSTaWiND/polymarket_bot/internal/sdk/engines"
 	"github.com/JaKoSTaWiND/polymarket_bot/internal/states"
 )
@@ -14,7 +18,10 @@ type GeneralActor struct {
 	Apis              *states.ApisState
 	SDKEngine         sdk_engines.SDKEngineI
 
-	/*---- WS CHANNELS ----*/
+	UserChannelSession *actors_general_channel_sessions.UserChannelSession
+	// MarketChannelSession
+
+	MarketActorManager *actors_general_market_actor_manager.MarketActorManager
 }
 
 func (GeneralActor *GeneralActor) StartTrading(ctx context.Context) error {
@@ -22,86 +29,82 @@ func (GeneralActor *GeneralActor) StartTrading(ctx context.Context) error {
 	// ! если ошибка то Stopped
 	// ! если успех то Running
 
-	// 1) получение баланса
+
+	/*--------------- Получение баланса --------------*/
 	err := GeneralActor.GetBotBalance(ctx)
 	if err != nil {
 		return err
 	}
-	GeneralActor.Logger.InfoContext(
-		ctx, "GeneralActor запустил функцию StartBot",
-	)
 
-	// 2) подписка на User Channel
-	Conn, err := GeneralActor.ConnectUserChannel(ctx)
+	/*--------------- Подписка на User Channel и сохранение их в UserChannelSession.UserChannelEvents --------------*/
+	/*
+		Возвращщает заполненные структуры
+	*/
+	StreamCtx, err := GeneralActor.UserChannelSession.Connect(
+		ctx,
+		GeneralActor.Apis.PolyApiKey,
+		GeneralActor.Apis.PolySecret,
+		GeneralActor.Apis.PolyPassphrase,
+	)
 	if err != nil {
 		return err
 	}
 
-	StreamCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
-	Done := make(chan struct{})
-	GeneralActor.UserChannelConn = Conn // Хранит Conn для User Channel
-	GeneralActor.UserChannelStreamCancel = cancel
-	GeneralActor.UserChannelStreamDone = Done
-
+	/*--------------- Чтение из UserChannelSession.UserChannelEvents и передачи в нужные места --------------*/
 	go func() {
-		defer close(Done)
-		defer cancel()
-
-		err := GeneralActor.SDKEngine.ReadUserChannel(StreamCtx, Conn)
-		if err != nil && StreamCtx.Err() == nil {
-			GeneralActor.Logger.ErrorContext(StreamCtx, "Чтение User Channel завершилось с ошибкой", "error", err)
+		if err := GeneralActor.UserChannelReader(StreamCtx); err != nil {
+			GeneralActor.Logger.ErrorContext(StreamCtx,
+				"Обработка событий User Channel завершилась с ошибкой",
+				"error", err,
+			)
 		}
 	}()
 
 	return nil
 }
 
-func (GeneralActor *GeneralActor) StopTrading(ctx context.Context) error {
-	GeneralActor.UserChannelStreamCancel()
+/*---------------------------------------------------- USER CHANNEL ----------------------------------------------------*/
 
+/*---- SEND USER CHANNEL EVENT ----*/
+/*
+ Отправляет dk_api_websocket.UserChannelEvent в выбранный канал
+*/
+func (GeneralActor *GeneralActor) SendUserChannelEvent(
+	ctx context.Context,
+	Event sdk_api_websocket.UserChannelEvent,
+	Chan chan sdk_api_websocket.UserChannelEvent,
+) error {
 	select {
-	case <-GeneralActor.UserChannelStreamDone:
+	case Chan <- Event:
 		return nil
 	case <-ctx.Done():
 		return ctx.Err()
 	}
 }
 
+/*---- USER CHANNEL READER ----*/
 /*
-func TrackMarket()
-	1) GetMarketByID
-	2) market channle suscribe / update
-	3) create market actor
+Читает сообщения и передает их в MarketActorManager
 */
+func (GeneralActor *GeneralActor) UserChannelReader(
+	ctx context.Context,
+) error {
+	for {
+		select {
+		case Event, ok := <-GeneralActor.UserChannelSession.UserChannelEvents: // Получает User Channel Event
+			if !ok {
+				return CANNOT_GET_EVENT_FROM_CHAN
+			}
+			err := GeneralActor.SendUserChannelEvent(ctx, Event, GeneralActor.MarketActorManager.UserChannelEvents) // Отправляе User Channel Event в MarketActorManager
+			if err != nil {
+				if ctx.Err() != nil {
+					return nil
+				}
+				return errors.Join(CANNOT_SEND_EVENT_TO_CHAN, err)
+			}
 
-// // !
-// func (GeneralActor *GeneralActor) TrackMarket(
-// 	ctx context.Context,
-// 	MarketID string,
-// ) (*actors_market.MarketActor, error) {
-// 	// 1) получаем информацию о маркете
-// 	Market, err := GeneralActor.GetMarketByID(ctx, MarketID)
-// 	if err != nil {
-// 		return &actors_market.MarketActor{}, err
-// 	}
-
-// 	// 2) CreateMarketActor()
-
-// 	// 3) subscribe / update на Market Channel
-// 	if GeneralActor.MarketChannelStreamDone == nil { // Соединения с Market Channel нет
-// 		// если сабскрайба нет, ConnectMarketChannel()
-// 		AssetIDS := Market.GetAssetIDS(ctx)
-
-// 		Conn, err := GeneralActor.ConnectMarketChannel(ctx, AssetIDS, true, true)
-// 		if err != nil {
-// 			return &actors_market.MarketActor{}, err
-// 		}
-
-// 		GeneralActor.MarketChannelConn = Conn // Хранит Conn для MarketActor
-
-// 	} else {
-// 		// если уже отслеживается рынок то UpdateMarketChannel()
-// 	}
-
-// 	// ) CreateMarketActor()
-// }
+		case <-ctx.Done():
+			return nil
+		}
+	}
+}
