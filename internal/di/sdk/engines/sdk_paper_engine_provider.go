@@ -11,14 +11,11 @@ import (
 
 func CreateSDKPaperEngine(
 	Logger *slog.Logger,
-	Client *sdk_api.SDKClient,
+	SDKClient *sdk_api.SDKClient,
 ) sdk_engines.SDKEngineI {
 	return &sdk_engines_paper.SDKPaperEngine{
 		Logger: Logger,
-		SDKEngine: sdk_engines.SDKEngine{
-			SDKClient: Client,
-		},
-		SDKClient: Client,
+		SDKClient: SDKClient,
 	}
 }
 

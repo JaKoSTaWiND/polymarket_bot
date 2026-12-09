@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 
-	transport_ws "github.com/JaKoSTaWiND/polymarket_bot/internal/transport/ws"
 	"github.com/gorilla/websocket"
 )
 
@@ -50,42 +49,43 @@ func ReadMarketChannel(
 	Conn *websocket.Conn,
 	OnMessage func(context.Context, []MarketChannelEvent) error,
 ) error {
-	StreamCtx, cancel := context.WithCancelCause(ctx)
-	Done := make(chan struct{})
+	// StreamCtx, cancel := context.WithCancelCause(ctx)
+	// Done := make(chan struct{})
 
-	go func() {
-		defer close(Done)
-		defer Conn.Close()
-		err := transport_ws.KeepSubscription(StreamCtx, Conn, "PING")
-		cancel(err)
-	}()
-	defer func() {
-		cancel(nil)
-		<-Done
-	}()
+	// go func() {
+	// 	defer close(Done)
+	// 	defer Conn.Close()
+	// 	// err := transport_ws.KeepSubscription(StreamCtx, Conn, "PING")
+	// 	cancel()
+	// }()
+	// defer func() {
+	// 	cancel(nil)
+	// 	<-Done
+	// }()
 
-	for {
-		_, Payload, err := Conn.ReadMessage()
-		Cause := context.Cause(StreamCtx)
-		if Cause != nil {
-			return Cause
-		}
-		if err != nil {
-			return nil
-		}
-		if string(Payload) == "PONG" {
-			continue
-		}
+	// for {
+	// 	_, Payload, err := Conn.ReadMessage()
+	// 	Cause := context.Cause(StreamCtx)
+	// 	if Cause != nil {
+	// 		return Cause
+	// 	}
+	// 	if err != nil {
+	// 		return nil
+	// 	}
+	// 	if string(Payload) == "PONG" {
+	// 		continue
+	// 	}
 
-		Events, err := DecodeMarketChannelMessage(StreamCtx, Payload)
-		if err != nil {
-			return err
-		}
-		err = OnMessage(StreamCtx, Events)
-		if err != nil {
-			return err
-		}
-	}
+	// 	Events, err := DecodeMarketChannelMessage(StreamCtx, Payload)
+	// 	if err != nil {
+	// 		return err
+	// 	}
+	// 	err = OnMessage(StreamCtx, Events)
+	// 	if err != nil {
+	// 		return err
+	// 	}
+	// }
+	return nil
 }
 
 func DecodeMarketChannelMessage(

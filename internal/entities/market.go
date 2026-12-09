@@ -1,5 +1,7 @@
 package entities
 
+import "context"
+
 type Market struct {
 	MarketID      string
 	Question      string
@@ -18,4 +20,12 @@ type Market struct {
 	// ! бля вообще вопрос надо ли мне передавать токены если у меня цены и тд храниться в ордербуке????
 	PrimaryToken   Token
 	SecondaryToken Token
+}
+
+// Возвращает массив AssetID конкретного Market
+func (Market *Market) GetAssetIDS(ctx context.Context) []string {
+	return []string{
+		Market.PrimaryToken.AssetID,
+		Market.SecondaryToken.AssetID,
+	}
 }

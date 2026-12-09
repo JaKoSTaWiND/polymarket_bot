@@ -41,12 +41,19 @@ func (GeneralActor *GeneralActor) GetMarketByID(ctx context.Context, MarketID st
 
 /*==================================================== WEBSOCKET ====================================================*/
 
-// Connect User Channel
-func (GeneralActor *GeneralActor) ConnectUserChannel(ctx context.Context) (*websocket.Conn, error) {
-	return GeneralActor.SDKEngine.ConnectUserChannel(
+/*---- MARKET CHANNEL ----*/
+
+func (GeneralActor *GeneralActor) ConnectMarketChannel(
+	ctx context.Context,
+	AssetIDS []string,
+	InitialDump bool,
+	CustomFeatureEnabled bool,
+) (*websocket.Conn, error) {
+	return GeneralActor.SDKEngine.ConnectMarketChannel(
 		ctx,
-		GeneralActor.Apis.PolyApiKey,
-		GeneralActor.Apis.PolySecret,
-		GeneralActor.Apis.PolyPassphrase,
+		AssetIDS,
+		InitialDump,
+		CustomFeatureEnabled,
 	)
 }
+
