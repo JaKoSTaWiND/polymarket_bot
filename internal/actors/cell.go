@@ -36,7 +36,7 @@ func (ActorCell *ActorCell) Run(
 	for {
 		select {
 		case Mail, ok := <-ActorCell.Mailbox.Mails:
-			if !ok {
+			if !ok || ctx.Err() != nil { // При отмене select всё ещё может выбрать готовое сообщение
 				return
 			}
 			Api := *ActorCell.Api
