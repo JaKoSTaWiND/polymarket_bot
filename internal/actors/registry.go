@@ -1,6 +1,7 @@
 package actors
 
 import (
+	"context"
 	"errors"
 	"sync"
 )
@@ -22,6 +23,7 @@ Errors:
   - [AID_ALREADY_TAKEN]
 */
 func (ActorRegistry *ActorRegistry) Register(
+	ctx context.Context,
 	ActorCell *ActorCell,
 ) error {
 	ActorRegistry.Mutex.Lock()
@@ -36,6 +38,21 @@ func (ActorRegistry *ActorRegistry) Register(
 	return nil
 }
 
+func (ActorRegistry *ActorRegistry) Unregister(
+	ctx context.Context,
+	AID AID,
+) error {
+	ActorRegistry.Mutex.Lock()
+	defer ActorRegistry.Mutex.Unlock()
+
+	if _, exists := ActorRegistry.Actors[AID]; !exists {
+	return AID_NOT_FOUND
+}
+
+	delete(ActorRegistry.Actors, AID) // Удаление Актора из ActorRegistry.Actors по AID
+	return nil
+}
+
 /*
 Получение ActorCell по AID
 
@@ -43,6 +60,7 @@ Errors:
   - [AID_NOT_FOUND]
 */
 func (ActorRegistry *ActorRegistry) FindActor(
+	ctx context.Context,
 	AID AID,
 ) (*ActorCell, error) {
 	ActorRegistry.Mutex.RLock()
@@ -55,3 +73,5 @@ func (ActorRegistry *ActorRegistry) FindActor(
 
 	return ActorCell, nil
 }
+
+

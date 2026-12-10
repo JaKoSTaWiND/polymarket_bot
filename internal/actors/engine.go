@@ -7,6 +7,7 @@ type ActorEngine struct {
 }
 
 func (ActorEngine *ActorEngine) Spawn(
+	ctx context.Context,
 	AID AID,
 	ActorFactory ActorFactory,
 ) error {
@@ -23,17 +24,22 @@ func (ActorEngine *ActorEngine) Spawn(
 			ActorEngine: ActorEngine,
 		},
 		Cancel: cancel,
-		Done: make(chan struct{}),
+		Done:   make(chan struct{}),
 	}
 
-	err := ActorEngine.ActorRegistry.Register(ActorCell) // Добавляет ActorCell в ActorRegistry
+	err := ActorEngine.ActorRegistry.Register(ctx, ActorCell) // Добавляет ActorCell в ActorRegistry
 	if err != nil {
 		cancel()
 		return err
 	}
 
-	ActorCell.Launch(ctx) // Запускает ActorCell, внутри горутина Run()	
+	// Запускает ActorCell, внутри горутина Run()
+	go func() {
+		defer close(ActorCell.Done)
 
+		ActorCell.Run(ctx)
+		_ = ActorEngine.ActorRegistry.Unregister(context.Background(), ActorCell.AID)
+	}()
 	return nil
 }
 
@@ -45,11 +51,12 @@ Errors:
   - [MAILBOX_IS_FULL]
 */
 func (ActorEngine *ActorEngine) Send(
+	ctx context.Context,
 	From AID,
 	To AID,
 	Msg any,
 ) error {
-	ActorCell, err := ActorEngine.ActorRegistry.FindActor(To) // Находит актора по AID
+	ActorCell, err := ActorEngine.ActorRegistry.FindActor(ctx, To) // Находит актора по AID
 	if err != nil {
 		return err
 	}
@@ -61,4 +68,25 @@ func (ActorEngine *ActorEngine) Send(
 			Message: Msg,
 		},
 	)
+}
+
+func (ActorEngine *ActorEngine) Stop(
+	ctx context.Context,
+	AID AID,
+	Graceful bool,
+) error {
+	ActorCell, err := ActorEngine.ActorRegistry.FindActor(ctx, AID) // Поиск Актора по AID
+	if err != nil {
+		return err
+	}
+
+	ActorCell.Stop(ctx, Graceful) // Остановка Актора
+
+	select {
+	case <-ActorCell.Done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+
 }

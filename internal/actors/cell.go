@@ -3,10 +3,12 @@ package actors
 import (
 	"context"
 	"errors"
+	"sync"
 )
 
 var (
 	MAILBOX_IS_FULL = errors.New("Mailbox полный")
+	MAIL_NOT_SENDED = errors.New("Не удалось записать Mail в MailBox")
 )
 
 type ActorCell struct {
@@ -14,6 +16,9 @@ type ActorCell struct {
 	Actor   ActorI
 	Mailbox Mailbox
 	Api     *ActorAPI
+
+	AcceptMails sync.Mutex
+	Stopping    bool
 
 	Cancel context.CancelFunc
 	Done   chan struct{}
@@ -28,11 +33,9 @@ func (ActorCell *ActorCell) Launch(
 func (ActorCell *ActorCell) Run(
 	ctx context.Context,
 ) {
-	defer close(ActorCell.Done)
-
 	for {
 		select {
-		case Mail, ok :=  <-ActorCell.Mailbox.Mails:
+		case Mail, ok := <-ActorCell.Mailbox.Mails:
 			if !ok {
 				return
 			}
@@ -40,8 +43,8 @@ func (ActorCell *ActorCell) Run(
 			Api.Sender = Mail.From
 			ActorCell.Actor.Receive(&Api, Mail.Message)
 
-		case <- ctx.Done():
-			return 
+		case <-ctx.Done():
+			return
 		}
 	}
 }
@@ -50,15 +53,44 @@ func (ActorCell *ActorCell) Run(
 Записывает Mail в ActorCell.Mailbox
 
 Errors:
-	- [MAILBOX_IS_FULL]
+  - [MAILBOX_IS_FULL]
+  - [MAIL_NOT_SENDED]
 */
 func (ActorCell *ActorCell) Send(
 	Mail Mail,
 ) error {
+	ActorCell.AcceptMails.Lock()
+	defer ActorCell.AcceptMails.Unlock()
+
+	if ActorCell.Stopping {
+		return MAIL_NOT_SENDED
+	}
+
 	select {
 	case ActorCell.Mailbox.Mails <- Mail:
 		return nil
 	default:
 		return MAILBOX_IS_FULL
 	}
+}
+
+func (ActorCell *ActorCell) Stop(
+	ctx context.Context,
+	Graceful bool,
+) {
+	ActorCell.AcceptMails.Lock()
+	defer ActorCell.AcceptMails.Unlock()
+
+	if ActorCell.Stopping {
+		return
+	}
+
+	ActorCell.Stopping = true
+
+	if Graceful {
+		close(ActorCell.Mailbox.Mails) // Закрывает принятие новых Mail, оставшиеся доступны для чтения
+		return
+	}
+
+	ActorCell.Cancel()
 }

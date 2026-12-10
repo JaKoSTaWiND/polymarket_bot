@@ -11,10 +11,6 @@
             "title": "To-Do",
             "tasks": [
                 {
-                    "text": "",
-                    "id": "kl24dwz2arp5je0fp9e5vjpd"
-                },
-                {
                     "text": "заполнить структуры в sdk/api/websocket",
                     "id": "qgavxmhtv4z4ojwpwd2wmvf1"
                 },
@@ -30,8 +26,8 @@
             "title": "Doing",
             "tasks": [
                 {
-                    "text": "рефакторинг генерал актор\nsdk двтжкти не принимают boostrap и states, функции принимают str int и тд, а акторы или другие struct вытаскивают уже откуда надо\n",
-                    "id": "uke2ch1bb642v0zy1hz42sgt"
+                    "text": "### Что добавить в первую очередь\n\n1. Stop — остановить актора по AID, дождаться завершения и освободить его ID. В Hollywood есть Stop для быстрой остановки и Poison для остановки после обработки очереди. Hollywood Engine\n2. Shutdown — остановить все акторы при завершении твоего Go-приложения.\n3. Request и Respond — отправить запрос и получить ответ с таймаутом. Например, запросить снимок состояния рынка. Hollywood Request · Hollywood Respond\n\n### Что ещё умеет Hollywood внутри одного процесса\n\n- Forward — переслать текущее сообщение другому актору. Hollywood Context\n- SendRepeat — отправлять сообщение периодически. Hollywood SendRepeat\n- Subscribe, Unsubscribe, BroadcastEvent — подписка, отписка и рассылка событий. Для твоего Broker этому соответствуют Subscribe, Unsubscribe и Publish по Subject. Hollywood Eventstream · Твой Broker\n- SpawnChild, Parent, Child, Children — создание дочерних акторов и навигация по их иерархии. Hollywood Context\n- SpawnFunc — запустить функцию как актор без собственного состояния. Hollywood SpawnFunc\n- WithMaxRestarts, WithRestartDelay — настроить автоматический перезапуск после сбоя. Hollywood Actor Options",
+                    "id": "my1hz5unmti1ymqs9xjh2juc"
                 }
             ],
             "id": "v5mgavvt13n617kd9i57llge",
@@ -67,5 +63,5 @@
     ],
     "autosave": true,
     "saveToFile": true,
-    "timestamp": 1796819000418
+    "timestamp": 1796916852904
 }
