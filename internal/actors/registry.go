@@ -7,6 +7,7 @@ import (
 
 var (
 	AID_ALREADY_TAKEN = errors.New("Актор с таким AID уже есть")
+	AID_NOT_FOUND = errors.New("AID не найден")
 )
 
 type ActorRegistry struct { // Хранит всех акторов
@@ -15,7 +16,7 @@ type ActorRegistry struct { // Хранит всех акторов
 }
 
 /*
-	Добавляет Актора в Registry.Actors
+Добавляет Актора в Registry.Actors
 
 Errors:
   - AID_ALREADY_TAKEN
@@ -25,8 +26,8 @@ func (ActorRegistry *ActorRegistry) Register(
 ) error {
 	ActorRegistry.Mutex.Lock()
 
-	_, Exists := ActorRegistry.Actors[ActorCell.AID]
-	if Exists { // Если Actor с таким AID уже есть
+	_, exists := ActorRegistry.Actors[ActorCell.AID]
+	if exists { // Если Actor с таким AID уже есть
 		ActorRegistry.Mutex.Unlock()
 		return AID_ALREADY_TAKEN
 	}
@@ -34,4 +35,25 @@ func (ActorRegistry *ActorRegistry) Register(
 	ActorRegistry.Mutex.Unlock()
 	ActorRegistry.Actors[ActorCell.AID] = ActorCell
 	return nil
+}
+
+
+/*
+Получение ActorCell по AID
+
+Errors:
+ - AID_NOT_FOUND
+*/
+func (ActorRegistry *ActorRegistry) FindActor(
+	AID AID,
+) (*ActorCell, error) {
+	ActorRegistry.Mutex.RLock()
+	defer ActorRegistry.Mutex.RUnlock()
+
+	ActorCell, exists := ActorRegistry.Actors[AID]
+	if !exists {
+		return nil, AID_NOT_FOUND
+	}
+
+	return ActorCell, nil
 }
