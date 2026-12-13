@@ -6,12 +6,20 @@ type ActorEngine struct {
 	ActorRegistry *ActorRegistry
 }
 
+/*
+Создает ActorCell и регистрирует его в ActorRegistry.Actors
+
+Errors:
+  - [AID_ALREADY_TAKEN]
+  - [AID_NOT_FOUND]
+  - [ACTOR_SYSTEM_SHUTDOWNING]
+*/
 func (ActorEngine *ActorEngine) Spawn(
 	ctx context.Context,
 	AID AID,
 	ActorFactory ActorFactory,
 ) error {
-	ctx, cancel := context.WithCancel(context.Background())
+	ActorCtx, cancel := context.WithCancel(context.Background())
 
 	ActorCell := &ActorCell{ // Создает ActorCell
 		AID:   AID,
@@ -22,6 +30,7 @@ func (ActorEngine *ActorEngine) Spawn(
 		Api: &ActorAPI{
 			Self:        AID,
 			ActorEngine: ActorEngine,
+			Ctx:         ActorCtx,
 		},
 		Cancel: cancel,
 		Done:   make(chan struct{}),
@@ -36,8 +45,9 @@ func (ActorEngine *ActorEngine) Spawn(
 	// Запускает ActorCell, внутри горутина Run()
 	go func() {
 		defer close(ActorCell.Done)
+		defer cancel()
 
-		ActorCell.Run(ctx)
+		ActorCell.Run(ActorCtx)
 		_ = ActorEngine.ActorRegistry.Unregister(context.Background(), ActorCell.AID)
 	}()
 	return nil
@@ -88,5 +98,27 @@ func (ActorEngine *ActorEngine) Stop(
 	case <-ctx.Done():
 		return ctx.Err()
 	}
+}
 
+/*
+Останавливает всех Акторов, ждет пока все Акторы обработют Mailbox
+*/
+func (ActorEngine *ActorEngine) Shutdown(
+	ctx context.Context,
+) error {
+	ActorCells := ActorEngine.ActorRegistry.RegistryShutdown((ctx))
+
+	for _, ActorCell := range ActorCells { // Остановка всех Акторов
+		ActorCell.Stop(ctx, true)
+	}
+
+	for _, ActorCell := range ActorCells { // Ожидание пока все Акторы не завершатся
+		select {
+		case <-ActorCell.Done:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+
+	return nil
 }

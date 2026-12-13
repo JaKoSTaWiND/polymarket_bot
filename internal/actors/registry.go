@@ -3,24 +3,29 @@ package actors
 import (
 	"context"
 	"errors"
+	"maps"
+	"slices"
 	"sync"
 )
 
 var (
 	AID_ALREADY_TAKEN = errors.New("Актор с таким AID уже есть")
 	AID_NOT_FOUND     = errors.New("AID не найден")
+	ACTOR_SYSTEM_SHUTDOWNING = errors.New("Actor System завершается")
 )
 
 type ActorRegistry struct { // Хранит всех акторов
-	Mutex  sync.RWMutex
-	Actors map[AID]*ActorCell
+	Mutex      sync.RWMutex
+	Actors     map[AID]*ActorCell
+	IsShutdown bool
 }
 
 /*
-Добавляет Актора в Registry.Actors
+Добавляет Актора в ActorRegistry.Actors
 
 Errors:
   - [AID_ALREADY_TAKEN]
+  - [ACTOR_SYSTEM_SHUTDOWNING]
 */
 func (ActorRegistry *ActorRegistry) Register(
 	ctx context.Context,
@@ -28,6 +33,10 @@ func (ActorRegistry *ActorRegistry) Register(
 ) error {
 	ActorRegistry.Mutex.Lock()
 	defer ActorRegistry.Mutex.Unlock()
+
+	if ActorRegistry.IsShutdown { // Если ActorEngine начал ActorEngine.Shutdown{}
+		return ACTOR_SYSTEM_SHUTDOWNING
+	}
 
 	_, exists := ActorRegistry.Actors[ActorCell.AID]
 	if exists { // Если Actor с таким AID уже есть
@@ -38,6 +47,12 @@ func (ActorRegistry *ActorRegistry) Register(
 	return nil
 }
 
+/*
+Удаляет Актора из ActorRegistry.Actors
+
+Errors:
+  - [AID_NOT_FOUND]
+*/
 func (ActorRegistry *ActorRegistry) Unregister(
 	ctx context.Context,
 	AID AID,
@@ -46,8 +61,8 @@ func (ActorRegistry *ActorRegistry) Unregister(
 	defer ActorRegistry.Mutex.Unlock()
 
 	if _, exists := ActorRegistry.Actors[AID]; !exists {
-	return AID_NOT_FOUND
-}
+		return AID_NOT_FOUND
+	}
 
 	delete(ActorRegistry.Actors, AID) // Удаление Актора из ActorRegistry.Actors по AID
 	return nil
@@ -74,4 +89,22 @@ func (ActorRegistry *ActorRegistry) FindActor(
 	return ActorCell, nil
 }
 
+// Возвращает все ActorCell
+func (ActorRegistry *ActorRegistry) GetAllActors(
+	ctx context.Context,
+) []*ActorCell {
+	return slices.Collect(maps.Values(ActorRegistry.Actors))
+}
+
+// Подготавливает ActorRegistry к завершения Actor System
+func (ActorRegistry *ActorRegistry) RegistryShutdown(
+	ctx context.Context,
+) []*ActorCell {
+	ActorRegistry.Mutex.Lock()
+	defer ActorRegistry.Mutex.Unlock()
+
+	ActorRegistry.IsShutdown = true
+
+	return ActorRegistry.GetAllActors(ctx)
+}
 
