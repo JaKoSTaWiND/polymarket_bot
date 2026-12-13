@@ -2,7 +2,6 @@ package actors
 
 import (
 	"context"
-	"time"
 	"uuid"
 )
 
@@ -27,7 +26,8 @@ type Mailbox struct {
 	Mails chan Mail
 }
 type PendingRequest struct {
-	To       AID
-	Message  ActorMessage
-	Deadline time.Time
+	To            AID
+	Message       ActorMessage
+	RequestCtx    context.Context
+	RequestCancel context.CancelFunc
 }

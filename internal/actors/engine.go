@@ -98,6 +98,7 @@ func (ActorEngine *ActorEngine) Request(
 	To AID,
 	Msg ActorMessage,
 	RequestID uuid.UUID,
+	RequestCtx context.Context,
 ) error {
 	ActorCell, err := ActorEngine.ActorRegistry.FindActor(ctx, To)
 	if err != nil {
@@ -111,6 +112,7 @@ func (ActorEngine *ActorEngine) Request(
 			Message:   Msg,
 			Type:      MailRequest,
 			RequestID: RequestID,
+			RequestCtx: RequestCtx,
 		},
 	)
 	if err != nil {

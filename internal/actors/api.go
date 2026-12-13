@@ -13,6 +13,7 @@ type ActorAPI struct {
 	ActorCell   *ActorCell
 	Ctx         context.Context // Отменяется при Stop(..., false) или после выхода из Run.
 	RequestID   uuid.UUID
+	RequestCtx  context.Context
 }
 
 func (ActorAPI *ActorAPI) Send(
@@ -43,7 +44,7 @@ func (ActorAPI *ActorAPI) Request(
 
 	RequestID := uuid.NewV7()
 
-	ActorAPI.ActorCell.RegisterPendingRequest( // Запись в ActorCell.PendingRequests
+	RequestCtx := ActorAPI.ActorCell.RegisterPendingRequest( // Запись в ActorCell.PendingRequests
 		ctx,
 		To,
 		Msg,
@@ -58,6 +59,7 @@ func (ActorAPI *ActorAPI) Request(
 		To,
 		Msg,
 		RequestID,
+		RequestCtx,
 	)
 	if err != nil { // ActorEngine не смог отправить Mail другому Актору
 		delete(ActorAPI.ActorCell.PendingRequests, RequestID) // Удаление из PendingRequests

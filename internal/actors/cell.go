@@ -14,11 +14,14 @@ var (
 )
 
 type ActorCell struct {
-	AID             AID
-	Actor           ActorI
-	Mailbox         Mailbox
+	AID     AID
+	Actor   ActorI
+	Mailbox Mailbox
+
 	PendingRequests map[uuid.UUID]PendingRequest
-	Api             *ActorAPI
+	PendingMutex    sync.Mutex
+
+	Api *ActorAPI
 
 	AcceptMails sync.Mutex
 	Stopping    bool
@@ -45,6 +48,7 @@ func (ActorCell *ActorCell) Run(
 			Api := *ActorCell.Api // Копия структуры для асинхоронного выполнения
 			Api.Sender = Mail.From
 			Api.RequestID = Mail.RequestID
+			Api.RequestCtx = Mail.RequestCtx
 			ActorCell.Actor.Receive(&Api, Mail.Message)
 
 		case <-ctx.Done():
@@ -85,18 +89,56 @@ func (ActorCell *ActorCell) RegisterPendingRequest(
 	Msg ActorMessage,
 	Timeout time.Duration,
 	RequestID uuid.UUID,
-) {
+) context.Context {
 	if Timeout <= 0 {
 		Timeout = 5 * time.Second
 	}
 
+	RequestCtx, cancel := context.WithTimeout(ctx, Timeout)
+
 	PendingRequest := PendingRequest{
-		To:       To,
-		Message:  Msg,
-		Deadline: time.Now().Add(Timeout),
+		To:            To,
+		Message:       Msg,
+		RequestCtx:    RequestCtx,
+		RequestCancel: cancel,
 	}
 
+	ActorCell.PendingMutex.Lock()
 	ActorCell.PendingRequests[RequestID] = PendingRequest
+	ActorCell.PendingMutex.Unlock()
+
+	context.AfterFunc(
+		RequestCtx,
+		func() {
+			if !ActorCell.UnregisterPendingRequest(RequestID) {
+				return
+			}
+
+			switch RequestCtx.Err() {
+			case context.DeadlineExceeded:
+				
+			case context.Canceled:
+			}
+		},
+	)
+
+	return RequestCtx
+}
+
+func (ActorCell *ActorCell) UnregisterPendingRequest(
+	RequestID uuid.UUID,
+) bool {
+	ActorCell.PendingMutex.Lock()
+	defer ActorCell.PendingMutex.Unlock()
+
+	PendingRequest, exists := ActorCell.PendingRequests[RequestID]
+	if !exists {
+		return false
+	}
+
+	delete(ActorCell.PendingRequests, RequestID)
+	PendingRequest.RequestCancel()
+	return true
 }
 
 func (ActorCell *ActorCell) Stop(
