@@ -1,11 +1,33 @@
 package actors
 
+import (
+	"context"
+	"time"
+	"uuid"
+)
+
+type MailType uint8
+
+const (
+	Send MailType = iota
+	MailRequest
+	MailResponse
+)
+
 type Mail struct { // Метаданные для сообщений
-	From    AID // AID отправителя
-	To      AID // AID получателя
-	Message any
+	From       AID // AID отправителя
+	To         AID // AID получателя
+	Message    any
+	Type       MailType
+	RequestID  uuid.UUID
+	RequestCtx context.Context
 }
 
 type Mailbox struct {
 	Mails chan Mail
+}
+type PendingRequest struct {
+	To       AID
+	Message  ActorMessage
+	Deadline time.Time
 }

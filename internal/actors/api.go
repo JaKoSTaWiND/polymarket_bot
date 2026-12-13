@@ -1,19 +1,69 @@
 package actors
 
-import "context"
+import (
+	"context"
+	"time"
+	"uuid"
+)
 
 type ActorAPI struct {
 	Self        AID
 	Sender      AID
 	ActorEngine *ActorEngine
+	ActorCell   *ActorCell
 	Ctx         context.Context // Отменяется при Stop(..., false) или после выхода из Run.
+	RequestID   uuid.UUID
 }
 
-func (ActorAPI *ActorAPI) Send(ctx context.Context, To AID, Msg any) error {
+func (ActorAPI *ActorAPI) Send(
+	ctx context.Context,
+	To AID,
+	Msg ActorMessage,
+) error {
 	return ActorAPI.ActorEngine.Send(
 		ctx,
 		ActorAPI.Self,
 		To,
 		Msg,
 	)
+}
+
+/*
+Errors:
+  - [AID_NOT_FOUND]
+  - [MAILBOX_IS_FULL]
+  - [MAIL_NOT_SENDED]
+*/
+func (ActorAPI *ActorAPI) Request(
+	ctx context.Context,
+	To AID,
+	Msg ActorMessage,
+	Timeout time.Duration,
+) (uuid.UUID, error) {
+
+	RequestID := uuid.NewV7()
+
+	ActorAPI.ActorCell.RegisterPendingRequest( // Запись в ActorCell.PendingRequests
+		ctx,
+		To,
+		Msg,
+		Timeout,
+		RequestID,
+	)
+
+	// отправить ActorEngine.Request()
+	err := ActorAPI.ActorEngine.Request(
+		ctx,
+		ActorAPI.Self,
+		To,
+		Msg,
+		RequestID,
+	)
+	if err != nil { // ActorEngine не смог отправить Mail другому Актору
+		delete(ActorAPI.ActorCell.PendingRequests, RequestID) // Удаление из PendingRequests
+		return uuid.Nil(), err
+	}
+
+	return RequestID, nil
+
 }

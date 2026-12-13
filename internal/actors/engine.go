@@ -1,6 +1,9 @@
 package actors
 
-import "context"
+import (
+	"context"
+	"uuid"
+)
 
 type ActorEngine struct {
 	ActorRegistry *ActorRegistry
@@ -27,6 +30,7 @@ func (ActorEngine *ActorEngine) Spawn(
 		Mailbox: Mailbox{
 			Mails: make(chan Mail, 16), // Создает Mailbox на 16 сообщений
 		},
+		PendingRequests: make(map[uuid.UUID]PendingRequest),
 		Api: &ActorAPI{
 			Self:        AID,
 			ActorEngine: ActorEngine,
@@ -35,6 +39,8 @@ func (ActorEngine *ActorEngine) Spawn(
 		Cancel: cancel,
 		Done:   make(chan struct{}),
 	}
+
+	ActorCell.Api.ActorCell = ActorCell
 
 	err := ActorEngine.ActorRegistry.Register(ctx, ActorCell) // Добавляет ActorCell в ActorRegistry
 	if err != nil {
@@ -64,7 +70,7 @@ func (ActorEngine *ActorEngine) Send(
 	ctx context.Context,
 	From AID,
 	To AID,
-	Msg any,
+	Msg ActorMessage,
 ) error {
 	ActorCell, err := ActorEngine.ActorRegistry.FindActor(ctx, To) // Находит актора по AID
 	if err != nil {
@@ -78,6 +84,40 @@ func (ActorEngine *ActorEngine) Send(
 			Message: Msg,
 		},
 	)
+}
+
+/*
+Errors:
+  - [AID_NOT_FOUND]
+  - [MAILBOX_IS_FULL]
+  - [MAIL_NOT_SENDED]
+*/
+func (ActorEngine *ActorEngine) Request(
+	ctx context.Context,
+	From AID,
+	To AID,
+	Msg ActorMessage,
+	RequestID uuid.UUID,
+) error {
+	ActorCell, err := ActorEngine.ActorRegistry.FindActor(ctx, To)
+	if err != nil {
+		return err
+	}
+
+	err = ActorCell.Send( // Отправка Mail конкретному Актору
+		Mail{
+			From:      From,
+			To:        To,
+			Message:   Msg,
+			Type:      MailRequest,
+			RequestID: RequestID,
+		},
+	)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (ActorEngine *ActorEngine) Stop(
