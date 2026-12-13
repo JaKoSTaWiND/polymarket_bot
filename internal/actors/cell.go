@@ -6,6 +6,8 @@ import (
 	"sync"
 	"time"
 	"uuid"
+
+	actors_messages "github.com/JaKoSTaWiND/polymarket_bot/internal/actors/messages"
 )
 
 var (
@@ -30,12 +32,6 @@ type ActorCell struct {
 	Done   chan struct{}
 }
 
-func (ActorCell *ActorCell) Launch(
-	ctx context.Context,
-) {
-	go ActorCell.Run(ctx)
-}
-
 func (ActorCell *ActorCell) Run(
 	ctx context.Context,
 ) {
@@ -45,6 +41,13 @@ func (ActorCell *ActorCell) Run(
 			if !ok || ctx.Err() != nil { // При отмене select всё ещё может выбрать готовое сообщение
 				return
 			}
+
+			if Mail.Type == MailRequest &&
+				Mail.RequestCtx != nil &&
+				Mail.RequestCtx.Err() != nil {
+				continue
+			}
+
 			Api := *ActorCell.Api // Копия структуры для асинхоронного выполнения
 			Api.Sender = Mail.From
 			Api.RequestID = Mail.RequestID
@@ -107,6 +110,13 @@ func (ActorCell *ActorCell) RegisterPendingRequest(
 	ActorCell.PendingRequests[RequestID] = PendingRequest
 	ActorCell.PendingMutex.Unlock()
 
+	return RequestCtx
+}
+
+func (ActorCell *ActorCell) WatchRequestTimeout(
+	RequestCtx context.Context,
+	RequestID uuid.UUID,
+) {
 	context.AfterFunc(
 		RequestCtx,
 		func() {
@@ -116,13 +126,26 @@ func (ActorCell *ActorCell) RegisterPendingRequest(
 
 			switch RequestCtx.Err() {
 			case context.DeadlineExceeded:
-				
+				err := ActorCell.Send(
+					Mail{
+						From:      ActorCell.AID,
+						To:        ActorCell.AID,
+						Type:      MailTimeout,
+						RequestID: RequestID,
+						Message: &actors_messages.TimeoutResponse{
+							RequestID: RequestID,
+						},
+					},
+				)
+
+				if err != nil {
+					return
+				}
 			case context.Canceled:
+				return
 			}
 		},
 	)
-
-	return RequestCtx
 }
 
 func (ActorCell *ActorCell) UnregisterPendingRequest(
@@ -149,6 +172,9 @@ func (ActorCell *ActorCell) Stop(
 	defer ActorCell.AcceptMails.Unlock()
 
 	if ActorCell.Stopping {
+		if !Graceful {
+			ActorCell.Cancel()
+		}
 		return
 	}
 

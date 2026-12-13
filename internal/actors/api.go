@@ -42,6 +42,10 @@ func (ActorAPI *ActorAPI) Request(
 	Timeout time.Duration,
 ) (uuid.UUID, error) {
 
+	if err := ctx.Err(); err != nil {
+		return uuid.Nil(), err
+	}
+
 	RequestID := uuid.NewV7()
 
 	RequestCtx := ActorAPI.ActorCell.RegisterPendingRequest( // Запись в ActorCell.PendingRequests
@@ -62,9 +66,11 @@ func (ActorAPI *ActorAPI) Request(
 		RequestCtx,
 	)
 	if err != nil { // ActorEngine не смог отправить Mail другому Актору
-		delete(ActorAPI.ActorCell.PendingRequests, RequestID) // Удаление из PendingRequests
+		ActorAPI.ActorCell.UnregisterPendingRequest(RequestID) // Удаление из PendingRequests
 		return uuid.Nil(), err
 	}
+
+	ActorAPI.ActorCell.WatchRequestTimeout(RequestCtx, RequestID)
 
 	return RequestID, nil
 

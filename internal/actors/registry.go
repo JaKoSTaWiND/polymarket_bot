@@ -93,7 +93,13 @@ func (ActorRegistry *ActorRegistry) FindActor(
 func (ActorRegistry *ActorRegistry) GetAllActors(
 	ctx context.Context,
 ) []*ActorCell {
-	return slices.Collect(maps.Values(ActorRegistry.Actors))
+	ActorRegistry.Mutex.RLock()
+	defer ActorRegistry.Mutex.RUnlock()
+	return ActorRegistry.GetAllActorsLocked()
+}
+
+func (ActorRegistry *ActorRegistry) GetAllActorsLocked() []*ActorCell {
+    return slices.Collect(maps.Values(ActorRegistry.Actors))
 }
 
 // Подготавливает ActorRegistry к завершения Actor System
@@ -105,6 +111,6 @@ func (ActorRegistry *ActorRegistry) RegistryShutdown(
 
 	ActorRegistry.IsShutdown = true
 
-	return ActorRegistry.GetAllActors(ctx)
+	return ActorRegistry.GetAllActorsLocked()
 }
 

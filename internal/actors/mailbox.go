@@ -11,6 +11,7 @@ const (
 	Send MailType = iota
 	MailRequest
 	MailResponse
+	MailTimeout
 )
 
 type Mail struct { // Метаданные для сообщений
