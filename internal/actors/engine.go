@@ -146,7 +146,7 @@ func (ActorEngine *ActorEngine) Respond(
 			Message: Msg,
 			Type: MailResponse,
 			RequestID: RequestID,
-		}
+		},
 	)
 }
 

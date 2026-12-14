@@ -47,6 +47,10 @@ func (ActorCell *ActorCell) Run(
 				Mail.RequestCtx.Err() != nil {
 				continue
 			}
+			
+			if Mail.Type == MailResponse && !ActorCell.AcceptResponse(Mail) {
+				continue
+			}
 
 			Api := *ActorCell.Api // Копия структуры для асинхоронного выполнения
 			Api.Sender = Mail.From
@@ -147,6 +151,34 @@ func (ActorCell *ActorCell) WatchRequestTimeout(
 			}
 		},
 	)
+}
+
+// 
+func (ActorCell *ActorCell) AcceptResponse(
+	Mail Mail,
+) bool {
+	ActorCell.PendingMutex.Lock()
+	defer ActorCell.PendingMutex.Unlock()
+	
+	RequestID := Mail.RequestID
+	
+	PendingRequest, exists := ActorCell.PendingRequests[RequestID]
+	if !exists {
+		return false
+	}
+	
+	if PendingRequest.To != Mail.From {
+		return false
+	}
+	
+	if PendingRequest.RequestCtx.Err() != nil {
+		return false
+	}
+	
+	delete(ActorCell.PendingRequests, RequestID)
+	PendingRequest.RequestCancel()
+	
+	return true	
 }
 
 // Удаляет PendingRequest при получении ответа или при отмене RequestCtx

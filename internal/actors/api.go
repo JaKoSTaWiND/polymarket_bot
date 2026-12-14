@@ -105,5 +105,11 @@ func (ActorAPI *ActorAPI) Respond(
 		return err
 	}
 
-	return ActorAPI.ActorEngine.Respond()
+	return ActorAPI.ActorEngine.Respond(
+		ActorAPI.RequestCtx,
+		ActorAPI.Self,
+		ActorAPI.Sender,
+		Msg,
+		ActorAPI.RequestID,
+	)
 }
