@@ -113,6 +113,7 @@ func (ActorCell *ActorCell) RegisterPendingRequest(
 	return RequestCtx
 }
 
+// Регистрирует обработчик дя завершения контекста Request при таймауте
 func (ActorCell *ActorCell) WatchRequestTimeout(
 	RequestCtx context.Context,
 	RequestID uuid.UUID,
@@ -148,6 +149,7 @@ func (ActorCell *ActorCell) WatchRequestTimeout(
 	)
 }
 
+// Удаляет PendingRequest при получении ответа или при отмене RequestCtx
 func (ActorCell *ActorCell) UnregisterPendingRequest(
 	RequestID uuid.UUID,
 ) bool {
@@ -164,6 +166,7 @@ func (ActorCell *ActorCell) UnregisterPendingRequest(
 	return true
 }
 
+// Останавливает Актора, блокает Mailbox дя новых Mail
 func (ActorCell *ActorCell) Stop(
 	ctx context.Context,
 	Graceful bool,

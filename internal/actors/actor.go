@@ -1,7 +1,7 @@
 package actors
 
 type ActorI interface {
-	Receive(Api *ActorAPI, Mail any)
+	Receive(Api *ActorAPI, Message ActorMessage)
 }
 
 type ActorFactory func() ActorI

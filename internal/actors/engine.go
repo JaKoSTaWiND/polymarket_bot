@@ -65,6 +65,7 @@ func (ActorEngine *ActorEngine) Spawn(
 Errors:
   - [AID_NOT_FOUND]
   - [MAILBOX_IS_FULL]
+  - [MAIL_NOT_SENDED]
 */
 func (ActorEngine *ActorEngine) Send(
 	ctx context.Context,
@@ -107,11 +108,11 @@ func (ActorEngine *ActorEngine) Request(
 
 	err = ActorCell.Send( // Отправка Mail конкретному Актору
 		Mail{
-			From:      From,
-			To:        To,
-			Message:   Msg,
-			Type:      MailRequest,
-			RequestID: RequestID,
+			From:       From,
+			To:         To,
+			Message:    Msg,
+			Type:       MailRequest,
+			RequestID:  RequestID,
 			RequestCtx: RequestCtx,
 		},
 	)
@@ -122,6 +123,10 @@ func (ActorEngine *ActorEngine) Request(
 	return nil
 }
 
+/*
+Останавливает Актора
+
+*/
 func (ActorEngine *ActorEngine) Stop(
 	ctx context.Context,
 	AID AID,

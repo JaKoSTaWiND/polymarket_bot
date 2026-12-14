@@ -17,7 +17,7 @@ const (
 type Mail struct { // Метаданные для сообщений
 	From       AID // AID отправителя
 	To         AID // AID получателя
-	Message    any
+	Message    ActorMessage
 	Type       MailType
 	RequestID  uuid.UUID
 	RequestCtx context.Context

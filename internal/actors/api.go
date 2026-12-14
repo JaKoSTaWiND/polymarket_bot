@@ -13,9 +13,17 @@ type ActorAPI struct {
 	ActorCell   *ActorCell
 	Ctx         context.Context // Отменяется при Stop(..., false) или после выхода из Run.
 	RequestID   uuid.UUID
-	RequestCtx  context.Context
+	RequestCtx  context.Context // Контекст для управления Request
 }
 
+/*
+Отправляет сообщение Актору, передает в ActorEngine свой AID
+
+Errors:
+  - [AID_NOT_FOUND]
+  - [MAILBOX_IS_FULL]
+  - [MAIL_NOT_SENDED]
+*/
 func (ActorAPI *ActorAPI) Send(
 	ctx context.Context,
 	To AID,
