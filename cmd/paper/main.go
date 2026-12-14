@@ -47,6 +47,7 @@ func main() {
 		fx.Provide(di_lifecycle.LifecycleProvider), // Lifecycle
 
 		// ACTORS
+		di_actors.ActorEngineProvider(), // Actor Engine
 		di_actors.GeneralActorProvider(), // General Actor
 
 		// StartBot

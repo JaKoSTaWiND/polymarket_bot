@@ -25,14 +25,14 @@ func CreateGeneralActor(
 		SDKEngine:         SDKEngine,
 
 		UserChannelSession: &actors_general_channel_sessions.UserChannelSession{
-			SDKEngine:         SDKEngine,
+			SDKEngine: SDKEngine,
 			UserChannelEvents: make(chan sdk_api_websocket.UserChannelEvent),
 		},
 
 		// MarketChannelSession
 
 		MarketActorManager: &actors_general_market_actor_manager.MarketActorManager{
-			UserChannelEvents:   make(chan sdk_api_websocket.UserChannelEvent),
+			UserChannelEvents: make(chan sdk_api_websocket.UserChannelEvent),
 			MarketChannelEvents: make(chan sdk_api_websocket.MarketChannelEvent),
 		},
 	}
