@@ -4,6 +4,11 @@ import (
 	"encoding/json"
 )
 
+/*
+Errors:
+  - [EXPECTED_TWO_STRINGS_ERR]
+  - [PAIR_VALUE_IS_NIL_ERR]
+*/
 func ParseStringPair(Raw string) (string, string, error) {
 	var Values []*string
 	if err := json.Unmarshal([]byte(Raw), &Values); err != nil {

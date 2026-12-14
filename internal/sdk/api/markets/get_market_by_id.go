@@ -3,10 +3,17 @@ package sdk_api_markets
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 )
 
+/*
+Errors:
+  - [INVALID_REQUEST]
+  - [INVALID_STATUS_CODE]
+  - [DECODE_ERR]
+*/
 func GetMarketByID(
 	ctx context.Context,
 	Logger *slog.Logger,
@@ -17,12 +24,18 @@ func GetMarketByID(
 
 	Resp, err := HttpClient.Get(Url)
 	if err != nil {
-		return GetMarketByIDRes{}, err
+		Logger.ErrorContext(
+			ctx, "Неверный запрос на получения Market по market_id",
+		)
+		return GetMarketByIDRes{}, errors.Join(INVALID_REQUEST, err)
 	}
 	defer Resp.Body.Close()
 
 	if Resp.StatusCode != http.StatusOK {
-		return GetMarketByIDRes{}, err
+		Logger.ErrorContext(
+			ctx, "Неверный http статус код",
+		)
+		return GetMarketByIDRes{}, errors.Join(INVALID_STATUS_CODE, err)
 	}
 
 	var Reply struct {
@@ -42,7 +55,10 @@ func GetMarketByID(
 		ClobTokensIds string `json:"clobTokenIds"` // "[\"104615288227641223664925298123106338941144556766166776051999421272793374618107\", \"31974660829317869547552665064188378890255329823905672028246249390064124452340\"]"
 	}
 	if err := json.NewDecoder(Resp.Body).Decode(&Reply); err != nil {
-		return GetMarketByIDRes{}, err
+		Logger.ErrorContext(
+			ctx, "Ошибка декодирования",
+		)
+		return GetMarketByIDRes{}, errors.Join(DECODE_ERR, err)
 	}
 
 	return GetMarketByIDRes{

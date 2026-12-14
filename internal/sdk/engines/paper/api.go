@@ -36,14 +36,29 @@ func (SDKPaperEngine *SDKPaperEngine) GetBalance(ctx context.Context, WalletAddr
 
 /*==================================================== MARKET ====================================================*/
 
+/*
+Errors:
+  - [sdk_api_markets.INVALID_REQUEST]
+  - [sdk_api_markets.INVALID_STATUS_CODE]
+  - [sdk_api_markets.DECODE_ERR]
+  - [sdk_engines.EXPECTED_TWO_STRINGS_ERR]
+  - [sdk_engines.PAIR_VALUE_IS_NIL_ERR]
+*/
 func (SDKPaperEngine *SDKPaperEngine) GetMarketByID(ctx context.Context, MarketID string) (entities.Market, error) {
 	Req := sdk_api_markets.GetMarketByIDReq{
 		MarketID: MarketID,
 	}
 	RawMarket, err := SDKPaperEngine.SDKClient.GetMarketByID(ctx, Req)
 	if err != nil {
+		SDKPaperEngine.Logger.ErrorContext(
+			ctx, "Не удалось получить RawMarket от SDKClient",
+		)
 		return entities.Market{}, err
 	}
+	SDKPaperEngine.Logger.DebugContext(
+		ctx, "Получен RawMarket",
+		"raw_market", RawMarket,
+	)
 
 	// получение пар токенов
 	PrimaryAssetID, SecondaryAssetID, err := sdk_engines.ParseStringPair(RawMarket.ClobTokensIds)
@@ -97,6 +112,11 @@ func (SDKPaperEngine *SDKPaperEngine) GetMarketByID(ctx context.Context, MarketI
 		PrimaryToken:   PrimaryToken,
 		SecondaryToken: SecondaryToken,
 	}
+	
+	SDKPaperEngine.Logger.DebugContext(
+		ctx, "Сформирована entities.Market",
+		"entity_market", Market,
+	)
 
 	return Market, nil
 }
@@ -157,7 +177,6 @@ func (SDKPaperEngine *SDKPaperEngine) UpdateMarketChannel(
 
 	return SDKPaperEngine.SDKClient.UpdateMarketChannel(ctx, Conn, Req)
 }
-
 
 func (SDKPaperEngine *SDKPaperEngine) OnMarketChannelMessage(
 	ctx context.Context,

@@ -22,6 +22,12 @@ func (SDKClient *SDKClient) GetBalance(
 
 /*==================================================== MARKETS ====================================================*/
 
+/*
+Errors:
+  - [sdk_api_markets.INVALID_REQUEST]
+  - [sdk_api_markets.INVALID_STATUS_CODE]
+  - [sdk_api_markets.DECODE_ERR]
+*/
 func (SDKClient *SDKClient) GetMarketByID(
 	ctx context.Context,
 	Req sdk_api_markets.GetMarketByIDReq,
@@ -48,7 +54,7 @@ func (SDKClient *SDKClient) ConnectUserChannel(
 func (SDKClient *SDKClient) ReadUserChannel(
 	ctx context.Context,
 	Conn *websocket.Conn,
-) (sdk_api_websocket.UserChannelEvent, error ){
+) (sdk_api_websocket.UserChannelEvent, error) {
 	return sdk_api_websocket.ReadUserChannel(ctx, Conn)
 }
 
