@@ -2,8 +2,13 @@ package actors
 
 import (
 	"context"
+	"errors"
 	"time"
 	"uuid"
+)
+
+var (
+	REQUESTCTX_ERR = errors.New("Ошибка RequestCtx")
 )
 
 type ActorAPI struct {
@@ -81,5 +86,24 @@ func (ActorAPI *ActorAPI) Request(
 	ActorAPI.ActorCell.WatchRequestTimeout(RequestCtx, RequestID)
 
 	return RequestID, nil
+}
 
+/*
+Errors:
+  - [REQUESTCTX_ERR]
+  - [AID_NOT_FOUND]
+*/
+func (ActorAPI *ActorAPI) Respond(
+	Msg ActorMessage,
+) error {
+	if ActorAPI.RequestCtx == nil {
+		return REQUESTCTX_ERR
+	}
+
+	err := ActorAPI.RequestCtx.Err()
+	if err != nil {
+		return err
+	}
+
+	return ActorAPI.ActorEngine.Respond()
 }

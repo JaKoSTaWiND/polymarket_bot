@@ -124,8 +124,34 @@ func (ActorEngine *ActorEngine) Request(
 }
 
 /*
-Останавливает Актора
+Errors:
+  - [AID_NOT_FOUND]
+*/
+func (ActorEngine *ActorEngine) Respond(
+	ctx context.Context,
+	From AID,
+	To AID,
+	Msg ActorMessage,
+	RequestID uuid.UUID,
+) error {
+	ActorCell, err := ActorEngine.ActorRegistry.FindActor(ctx, To)
+	if err != nil {
+		return err
+	}
+	
+	return ActorCell.Send(
+		Mail{
+			From: From,
+			To: To,
+			Message: Msg,
+			Type: MailResponse,
+			RequestID: RequestID,
+		}
+	)
+}
 
+/*
+Останавливает Актора
 */
 func (ActorEngine *ActorEngine) Stop(
 	ctx context.Context,
