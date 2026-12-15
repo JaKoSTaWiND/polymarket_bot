@@ -1,2 +1,7 @@
 budget:
+  mailbox_size: 10000
   reservation_type: step
+
+market_manager:
+  mailbox_size: 10000
+  max_tracking_markets: 2

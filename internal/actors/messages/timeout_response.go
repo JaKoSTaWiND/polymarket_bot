@@ -6,5 +6,5 @@ type TimeoutResponse struct {
 	RequestID uuid.UUID
 }
 
-func (TimeoutResponse *TimeoutResponse) IsActorMessage() {}
+func (TimeoutResponse) IsActorMessage() {}
 
