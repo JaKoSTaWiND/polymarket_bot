@@ -8,8 +8,34 @@ import (
 )
 
 type ActorEngine struct {
-	ActorConfig *actors_config.ActorConfig
+	ActorConfig   *actors_config.ActorConfig
 	ActorRegistry *ActorRegistry
+}
+
+func (ActorEngine *ActorEngine) CreateActorCell(
+	ActorCtx context.Context,
+	cancel context.CancelFunc,
+	Kind Kind,
+	ActorFactory ActorFactory,
+) *ActorCell {
+	ActorCell := &ActorCell{ // Создает ActorCell
+		Kind:  Kind,
+		Actor: ActorFactory(),
+		Mailbox: Mailbox{
+			Mails: make(chan Mail, 16), // Создает Mailbox на 16 сообщений
+		},
+		PendingRequests: make(map[uuid.UUID]PendingRequest),
+		Api: &ActorAPI{
+			ActorEngine: ActorEngine,
+			Ctx:         ActorCtx,
+		},
+		Cancel: cancel,
+		Done:   make(chan struct{}),
+	}
+
+	ActorCell.Api.ActorCell = ActorCell
+
+	return ActorCell
 }
 
 /*
@@ -22,30 +48,20 @@ Errors:
 */
 func (ActorEngine *ActorEngine) Spawn(
 	ctx context.Context,
-	AID AID,
+	Kind Kind,
+	ID ID,
 	ActorFactory ActorFactory,
 ) error {
 	ActorCtx, cancel := context.WithCancel(context.Background())
 
-	ActorCell := &ActorCell{ // Создает ActorCell
-		AID:   AID,
-		Actor: ActorFactory(),
-		Mailbox: Mailbox{
-			Mails: make(chan Mail, 16), // Создает Mailbox на 16 сообщений
-		},
-		PendingRequests: make(map[uuid.UUID]PendingRequest),
-		Api: &ActorAPI{
-			Self:        AID,
-			ActorEngine: ActorEngine,
-			Ctx:         ActorCtx,
-		},
-		Cancel: cancel,
-		Done:   make(chan struct{}),
-	}
+	ActorCell := ActorEngine.CreateActorCell(
+		ActorCtx,
+		cancel,
+		Kind,
+		ActorFactory,
+	)
 
-	ActorCell.Api.ActorCell = ActorCell
-
-	err := ActorEngine.ActorRegistry.Register(ctx, ActorCell) // Добавляет ActorCell в ActorRegistry
+	err := ActorEngine.ActorRegistry.Register(ctx, ActorCell, ID) // Добавляет ActorCell в ActorRegistry
 	if err != nil {
 		cancel()
 		return err
@@ -166,7 +182,7 @@ func (ActorEngine *ActorEngine) Stop(
 		return err
 	}
 
-	ActorCell.Stop(ctx, Graceful) // Остановка Актора
+	ActorCell.Stop(Graceful) // Остановка Актора
 
 	select {
 	case <-ActorCell.Done:
@@ -185,13 +201,16 @@ func (ActorEngine *ActorEngine) Shutdown(
 	ActorCells := ActorEngine.ActorRegistry.RegistryShutdown((ctx))
 
 	for _, ActorCell := range ActorCells { // Остановка всех Акторов
-		ActorCell.Stop(ctx, true)
+		ActorCell.Stop(true)
 	}
 
 	for _, ActorCell := range ActorCells { // Ожидание пока все Акторы не завершатся
 		select {
 		case <-ActorCell.Done:
 		case <-ctx.Done():
+			for _, Cell := range ActorCells {
+				Cell.Stop(false)
+			}
 			return ctx.Err()
 		}
 	}

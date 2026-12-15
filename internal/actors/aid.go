@@ -1,11 +1,20 @@
 package actors
 
+type Kind string // Категория Актора
+
+const (
+	BudgetActorKind    Kind = "budget_actor"
+	MarketManagerActor Kind = "market_manager_actor"
+)
+
+type ID string  // Конкретный ID Актора
+type AID string // Kind/ID
+
+const KindSeparator = ":"
 const AIDSeparator = "/"
 
-type AID string // ActorID
-
-func SetAID(ID string) AID {
-	return AID(ID)
+func SetAID(Kind Kind, ID ID) AID {
+	return AID(string(Kind) + KindSeparator + string(ID)) // Kind:ID
 }
 
 func (AID AID) String() string {

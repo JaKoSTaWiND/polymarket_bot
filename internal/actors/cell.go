@@ -17,6 +17,7 @@ var (
 
 type ActorCell struct {
 	AID     AID
+	Kind    Kind
 	Actor   ActorI
 	Mailbox Mailbox
 
@@ -153,7 +154,6 @@ func (ActorCell *ActorCell) WatchRequestTimeout(
 	)
 }
 
-
 func (ActorCell *ActorCell) AcceptResponse(
 	Mail Mail,
 ) bool {
@@ -200,7 +200,6 @@ func (ActorCell *ActorCell) UnregisterPendingRequest(
 
 // Останавливает Актора, блокает Mailbox дя новых Mail
 func (ActorCell *ActorCell) Stop(
-	ctx context.Context,
 	Graceful bool,
 ) {
 	ActorCell.AcceptMails.Lock()

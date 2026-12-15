@@ -10,6 +10,7 @@ func CreateActorEngine(
 	return &actors.ActorEngine{
 		ActorRegistry: &actors.ActorRegistry{
 			Actors: make(map[actors.AID]*actors.ActorCell),
+			Groups: make(map[actors.Kind]*actors.ActorGroup),
 		},
 	}
 }
