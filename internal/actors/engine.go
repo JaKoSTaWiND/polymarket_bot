@@ -3,9 +3,12 @@ package actors
 import (
 	"context"
 	"uuid"
+
+	actors_config "github.com/JaKoSTaWiND/polymarket_bot/internal/actors/config"
 )
 
 type ActorEngine struct {
+	ActorConfig *actors_config.ActorConfig
 	ActorRegistry *ActorRegistry
 }
 
@@ -138,13 +141,13 @@ func (ActorEngine *ActorEngine) Respond(
 	if err != nil {
 		return err
 	}
-	
+
 	return ActorCell.Send(
 		Mail{
-			From: From,
-			To: To,
-			Message: Msg,
-			Type: MailResponse,
+			From:      From,
+			To:        To,
+			Message:   Msg,
+			Type:      MailResponse,
 			RequestID: RequestID,
 		},
 	)
