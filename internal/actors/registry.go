@@ -23,9 +23,9 @@ type ActorRegistry struct { // Хранит всех акторов
 }
 
 type ActorGroup struct {
-	Members []AID
-	Next    int64
-	LastID  int64
+	Members      []*ActorCell
+	RouterMethod RouterMethod
+	LastID       int64
 }
 
 // Если при создании Актора ID не задан вручную, то он будет 1 2 3 и тд
@@ -49,7 +49,7 @@ func (ActorRegistry *ActorRegistry) NextIDLocked(
 }
 
 /*
-Добавляет Актора в ActorRegistry.Actors
+Добавляет ActorCell в ActorRegistry.Actors
 
 Errors:
   - [AID_ALREADY_TAKEN]
@@ -88,7 +88,7 @@ func (ActorRegistry *ActorRegistry) Register(
 	ActorCell.Api.Self = AID
 
 	ActorRegistry.Actors[AID] = ActorCell
-	Group.Members = append(Group.Members, AID)
+	Group.Members = append(Group.Members, ActorCell)
 	return nil
 }
 
@@ -113,7 +113,7 @@ func (ActorRegistry *ActorRegistry) Unregister(
 
 	Group := ActorRegistry.Groups[ActorCell.Kind]
 	if Group != nil {
-		Index := slices.Index(Group.Members, AID)
+		Index := slices.Index(Group.Members, ActorCell)
 		if Index >= 0 {
 			Group.Members = slices.Delete(
 				Group.Members, Index, Index+1,
@@ -170,3 +170,8 @@ func (ActorRegistry *ActorRegistry) RegistryShutdown(
 
 	return ActorRegistry.GetAllActorsLocked()
 }
+
+func (ActorRegistry *ActorRegistry) GetActorCellFromGroup(
+	ctx context.Context,
+	Kind Kind,
+)
