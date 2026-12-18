@@ -2,8 +2,13 @@ package actors
 
 import (
 	"context"
+	"errors"
 	"time"
 	"uuid"
+)
+
+var (
+	INVALID_REQUESTCTX = errors.New("Неверный RequestCtx")
 )
 
 type ActorAPI struct {
@@ -58,7 +63,6 @@ func (ActorAPI *ActorAPI) Request(
 
 	RequestCtx := ActorAPI.ActorCell.RegisterPendingRequest( // Запись в ActorCell.PendingRequests
 		ctx,
-		To,
 		Msg,
 		Timeout,
 		RequestID,
@@ -83,6 +87,44 @@ func (ActorAPI *ActorAPI) Request(
 	return RequestID, nil
 }
 
+func (ActorAPI *ActorAPI) RequestByKind(
+	ctx context.Context,
+	Kind Kind,
+	Msg ActorMessage,
+	Timeout time.Duration,
+) (uuid.UUID, error) {
+	if err := ctx.Err(); err != nil {
+		return uuid.Nil(), err
+	}
+
+	RequestID := uuid.NewV7()
+
+	RequestCtx := ActorAPI.ActorCell.RegisterPendingRequest( // Запись в ActorCell.PendingRequests
+		ctx,
+		Msg,
+		Timeout,
+		RequestID,
+	)
+
+	err := ActorAPI.ActorEngine.RequestByKind(
+		ctx,
+		Kind,
+		Msg,
+		ActorAPI.Self,
+		RequestID,
+		RequestCtx,
+	)
+
+	if err != nil { // ActorEngine не смог отправить Mail другому Актору
+		ActorAPI.ActorCell.UnregisterPendingRequest(RequestID) // Удаление из PendingRequests
+		return uuid.Nil(), err
+	}
+
+	ActorAPI.ActorCell.WatchRequestTimeout(RequestCtx, RequestID)
+
+	return  RequestID, nil
+}
+
 /*
 Errors:
   - [REQUESTCTX_ERR]
@@ -92,7 +134,7 @@ func (ActorAPI *ActorAPI) Respond(
 	Msg ActorMessage,
 ) error {
 	if ActorAPI.RequestCtx == nil {
-		return REQUESTCTX_ERR
+		return INVALID_REQUESTCTX
 	}
 
 	err := ActorAPI.RequestCtx.Err()

@@ -7,8 +7,6 @@ import (
 	"slices"
 	"strconv"
 	"sync"
-
-	"golang.org/x/tools/go/analysis/passes/defers"
 )
 
 var (
@@ -186,7 +184,7 @@ func (ActorRegistry *ActorRegistry) Route(
 
 	Group, err := ActorRegistry.GetGroupByKindLocked(ctx, Kind)
 	if err != nil {
-		ActorRegistry.Mutex.Unlock()
+		ActorRegistry.Mutex.RUnlock()
 		return nil, err
 	}
 
@@ -197,7 +195,7 @@ func (ActorRegistry *ActorRegistry) Route(
 
 	ActorCells := slices.Clone(Group.Members) // Ссылки на ActorCell а не полное копирование
 
-	ActorRegistry.Mutex.Unlock()
+	ActorRegistry.Mutex.RUnlock()
 
 	ActorCells = slices.DeleteFunc(ActorCells, func(ActorCell *ActorCell) bool {
 		ActorCell.AcceptMails.Lock()

@@ -27,7 +27,6 @@ type Mailbox struct {
 	Mails chan Mail
 }
 type PendingRequest struct {
-	To            AID
 	Message       ActorMessage
 	RequestCtx    context.Context
 	RequestCancel context.CancelFunc

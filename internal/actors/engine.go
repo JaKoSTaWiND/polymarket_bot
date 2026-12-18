@@ -142,6 +142,42 @@ func (ActorEngine *ActorEngine) Request(
 	return nil
 }
 
+func (ActorEngine *ActorEngine) RequestByKind(
+	ctx context.Context,
+	Kind Kind,
+	Msg ActorMessage,
+	From AID,
+	RequestID uuid.UUID,
+	RequestCtx context.Context,
+) error {
+
+	ActorCell, err := ActorEngine.ActorRegistry.Route(ctx, Kind)
+	if err != nil {
+		return err
+	}
+
+	if err := RequestCtx.Err(); err != nil {
+		return err
+	}
+
+	err = ActorCell.Send(
+		Mail{
+			From:       From,
+			To:         ActorCell.AID,
+			Message:    Msg,
+			Type:       MailRequest,
+			RequestID:  RequestID,
+			RequestCtx: RequestCtx,
+		},
+	)
+
+	if err != nil {
+		return err
+	}
+	return nil
+
+}
+
 /*
 Errors:
   - [AID_NOT_FOUND]
