@@ -93,7 +93,6 @@ func (ActorCell *ActorCell) Send(
 // Записывает Запрос в PendingRequests
 func (ActorCell *ActorCell) RegisterPendingRequest(
 	ctx context.Context,
-	To AID,
 	Msg ActorMessage,
 	Timeout time.Duration,
 	RequestID uuid.UUID,
@@ -105,7 +104,6 @@ func (ActorCell *ActorCell) RegisterPendingRequest(
 	RequestCtx, cancel := context.WithTimeout(ctx, Timeout)
 
 	PendingRequest := PendingRequest{
-		To:            To,
 		Message:       Msg,
 		RequestCtx:    RequestCtx,
 		RequestCancel: cancel,
@@ -164,10 +162,6 @@ func (ActorCell *ActorCell) AcceptResponse(
 
 	PendingRequest, exists := ActorCell.PendingRequests[RequestID]
 	if !exists {
-		return false
-	}
-
-	if PendingRequest.To != Mail.From {
 		return false
 	}
 

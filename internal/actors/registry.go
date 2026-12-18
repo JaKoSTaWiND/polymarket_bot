@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strconv"
 	"sync"
+
+	"golang.org/x/tools/go/analysis/passes/defers"
 )
 
 var (
@@ -71,6 +73,10 @@ func (ActorRegistry *ActorRegistry) Register(
 	if Group == nil {
 		Group = &ActorGroup{}
 		ActorRegistry.Groups[ActorCell.Kind] = Group
+	}
+
+	if Group.RouterMethod == nil {
+		Group.RouterMethod = MinMailbox
 	}
 
 	if ID == "" {
@@ -165,13 +171,52 @@ func (ActorRegistry *ActorRegistry) RegistryShutdown(
 ) []*ActorCell {
 	ActorRegistry.Mutex.Lock()
 	defer ActorRegistry.Mutex.Unlock()
+	// todo мьютекс GroupsMutex
 
 	ActorRegistry.IsShutdown = true
 
 	return ActorRegistry.GetAllActorsLocked()
 }
 
-func (ActorRegistry *ActorRegistry) GetActorCellFromGroup(
+func (ActorRegistry *ActorRegistry) Route(
 	ctx context.Context,
 	Kind Kind,
-)
+) (*ActorCell, error) {
+	ActorRegistry.Mutex.RLock()
+
+	Group, err := ActorRegistry.GetGroupByKindLocked(ctx, Kind)
+	if err != nil {
+		ActorRegistry.Mutex.Unlock()
+		return nil, err
+	}
+
+	RouterMethod := Group.RouterMethod
+	if RouterMethod == nil {
+		RouterMethod = MinMailbox
+	}
+
+	ActorCells := slices.Clone(Group.Members) // Ссылки на ActorCell а не полное копирование
+
+	ActorRegistry.Mutex.Unlock()
+
+	ActorCells = slices.DeleteFunc(ActorCells, func(ActorCell *ActorCell) bool {
+		ActorCell.AcceptMails.Lock()
+		defer ActorCell.AcceptMails.Unlock()
+
+		return ActorCell.Stopping
+	})
+
+	return RouterMethod(ActorCells)
+}
+
+func (ActorRegistry *ActorRegistry) GetGroupByKindLocked(
+	ctx context.Context,
+	Kind Kind,
+) (*ActorGroup, error) {
+	Group, exists := ActorRegistry.Groups[Kind]
+	if !exists {
+		return nil, GROUP_NOT_FOUND
+	}
+
+	return Group, nil
+}

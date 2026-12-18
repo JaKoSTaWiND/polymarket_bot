@@ -2,13 +2,8 @@ package actors
 
 import (
 	"context"
-	"errors"
 	"time"
 	"uuid"
-)
-
-var (
-	REQUESTCTX_ERR = errors.New("Ошибка RequestCtx")
 )
 
 type ActorAPI struct {
