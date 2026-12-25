@@ -2,17 +2,10 @@ package actors
 
 import (
 	"context"
-	"errors"
 	"maps"
 	"slices"
 	"strconv"
 	"sync"
-)
-
-var (
-	AID_ALREADY_TAKEN        = errors.New("Актор с таким AID уже есть")
-	AID_NOT_FOUND            = errors.New("AID не найден")
-	ACTOR_SYSTEM_SHUTDOWNING = errors.New("Actor System завершается")
 )
 
 type ActorRegistry struct { // Хранит всех акторов
@@ -159,6 +152,11 @@ func (ActorRegistry *ActorRegistry) GetAllActors(
 	return ActorRegistry.GetAllActorsLocked()
 }
 
+/*
+Возвращает все ActorCell
+
+Требует закрытого мьютекса
+*/
 func (ActorRegistry *ActorRegistry) GetAllActorsLocked() []*ActorCell {
 	return slices.Collect(maps.Values(ActorRegistry.Actors))
 }
@@ -176,7 +174,11 @@ func (ActorRegistry *ActorRegistry) RegistryShutdown(
 	return ActorRegistry.GetAllActorsLocked()
 }
 
-func (ActorRegistry *ActorRegistry) Route(
+/*
+Errors:
+	- [GROUP_NOT_FOUND]
+*/
+func (ActorRegistry *ActorRegistry) RouteByKind(
 	ctx context.Context,
 	Kind Kind,
 ) (*ActorCell, error) {
@@ -185,7 +187,7 @@ func (ActorRegistry *ActorRegistry) Route(
 	Group, err := ActorRegistry.GetGroupByKindLocked(ctx, Kind)
 	if err != nil {
 		ActorRegistry.Mutex.RUnlock()
-		return nil, err
+		return nil, GROUP_NOT_FOUND
 	}
 
 	RouterMethod := Group.RouterMethod
@@ -207,6 +209,14 @@ func (ActorRegistry *ActorRegistry) Route(
 	return RouterMethod(ActorCells)
 }
 
+/*
+Ищет ActorGroup по Kind
+
+Требует закрытого мьютекса
+	
+	Errors:
+		- GROUP_NOT_FOUND
+*/
 func (ActorRegistry *ActorRegistry) GetGroupByKindLocked(
 	ctx context.Context,
 	Kind Kind,

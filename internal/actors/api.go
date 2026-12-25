@@ -2,13 +2,8 @@ package actors
 
 import (
 	"context"
-	"errors"
 	"time"
 	"uuid"
-)
-
-var (
-	INVALID_REQUESTCTX = errors.New("Неверный RequestCtx")
 )
 
 type ActorAPI struct {
@@ -43,20 +38,22 @@ func (ActorAPI *ActorAPI) Send(
 }
 
 /*
-Errors:
-  - [AID_NOT_FOUND]
-  - [MAILBOX_IS_FULL]
-  - [MAIL_NOT_SENDED]
+Подготавливает Request:
+	- проверяет ошибку ctx
+	- генерирует RequestID
+	- записывает Request в ActorCell.PendingRequests
 */
-func (ActorAPI *ActorAPI) Request(
+func (ActorAPI *ActorAPI) createRequest(
 	ctx context.Context,
-	To AID,
 	Msg ActorMessage,
 	Timeout time.Duration,
-) (uuid.UUID, error) {
-
+) (
+	context.Context, // RequestCtx
+	uuid.UUID, // RequestID
+	error,
+) {
 	if err := ctx.Err(); err != nil {
-		return uuid.Nil(), err
+		return ctx, uuid.Nil(), err
 	}
 
 	RequestID := uuid.NewV7()
@@ -68,17 +65,21 @@ func (ActorAPI *ActorAPI) Request(
 		RequestID,
 	)
 
-	// отправить ActorEngine.Request()
-	err := ActorAPI.ActorEngine.Request(
-		ctx,
-		ActorAPI.Self,
-		To,
-		Msg,
-		RequestID,
-		RequestCtx,
-	)
-	if err != nil { // ActorEngine не смог отправить Mail другому Актору
-		ActorAPI.ActorCell.UnregisterPendingRequest(RequestID) // Удаление из PendingRequests
+	return RequestCtx, RequestID, nil
+}
+
+/*
+Завершает отправку Request:
+	- если err, то удаляет запись Request из ActorCell.PendingRequests
+	- создает обработчик на Timeout Request
+*/
+func (ActorAPI *ActorAPI) finishRequestSend(
+	RequestCtx context.Context,
+	RequestID uuid.UUID,
+	err error,
+) (uuid.UUID, error) {
+	if err != nil {
+		ActorAPI.ActorCell.UnregisterPendingRequest(RequestID)
 		return uuid.Nil(), err
 	}
 
@@ -87,42 +88,79 @@ func (ActorAPI *ActorAPI) Request(
 	return RequestID, nil
 }
 
+/*
+Отправлеяет Request конкретному актору по его AID
+
+Errors:
+  - [AID_NOT_FOUND]
+  - [MAILBOX_IS_FULL]
+  - [MAIL_NOT_SENDED]
+*/
+func (ActorAPI *ActorAPI) RequestByAID(
+	ctx context.Context,
+	To AID,
+	Msg ActorMessage,
+	Timeout time.Duration,
+) (uuid.UUID, error) {
+
+	RequestCtx, RequestID, err := ActorAPI.createRequest(
+		ctx,
+		Msg,
+		Timeout,
+	)
+	if err != nil {
+		return uuid.Nil(), err
+	}
+
+	// отправить ActorEngine.Request()
+	err = ActorAPI.ActorEngine.RequestByAID(
+		ctx,
+		ActorAPI.Self,
+		To,
+		Msg,
+		RequestID,
+		RequestCtx,
+	)
+
+	return ActorAPI.finishRequestSend(
+		RequestCtx,
+		RequestID,
+		err,
+	)
+}
+
+/*
+Отправляет Request Актору исходя из RouterMethod по выбранному Kind
+
+Errors:
+	- [GROUP_NOT_FOUND]
+*/
 func (ActorAPI *ActorAPI) RequestByKind(
 	ctx context.Context,
 	Kind Kind,
 	Msg ActorMessage,
 	Timeout time.Duration,
 ) (uuid.UUID, error) {
-	if err := ctx.Err(); err != nil {
-		return uuid.Nil(), err
-	}
 
-	RequestID := uuid.NewV7()
-
-	RequestCtx := ActorAPI.ActorCell.RegisterPendingRequest( // Запись в ActorCell.PendingRequests
+	RequestCtx, RequestID, err := ActorAPI.createRequest(
 		ctx,
 		Msg,
 		Timeout,
-		RequestID,
 	)
+	if err != nil {
+		return uuid.Nil(), err
+	}
 
-	err := ActorAPI.ActorEngine.RequestByKind(
+	err = ActorAPI.ActorEngine.RequestByKind(
 		ctx,
+		ActorAPI.Self,
 		Kind,
 		Msg,
-		ActorAPI.Self,
 		RequestID,
 		RequestCtx,
 	)
 
-	if err != nil { // ActorEngine не смог отправить Mail другому Актору
-		ActorAPI.ActorCell.UnregisterPendingRequest(RequestID) // Удаление из PendingRequests
-		return uuid.Nil(), err
-	}
-
-	ActorAPI.ActorCell.WatchRequestTimeout(RequestCtx, RequestID)
-
-	return  RequestID, nil
+	return ActorAPI.finishRequestSend(RequestCtx, RequestID, err)
 }
 
 /*

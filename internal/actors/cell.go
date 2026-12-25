@@ -2,17 +2,11 @@ package actors
 
 import (
 	"context"
-	"errors"
 	"sync"
 	"time"
 	"uuid"
 
 	actors_messages "github.com/JaKoSTaWiND/polymarket_bot/internal/actors/messages"
-)
-
-var (
-	MAILBOX_IS_FULL = errors.New("Mailbox полный")
-	MAIL_NOT_SENDED = errors.New("Не удалось записать Mail в MailBox")
 )
 
 type ActorCell struct {
@@ -116,7 +110,7 @@ func (ActorCell *ActorCell) RegisterPendingRequest(
 	return RequestCtx
 }
 
-// Регистрирует обработчик дя завершения контекста Request при таймауте
+// Регистрирует обработчик для завершения контекста Request при таймауте
 func (ActorCell *ActorCell) WatchRequestTimeout(
 	RequestCtx context.Context,
 	RequestID uuid.UUID,
@@ -124,13 +118,13 @@ func (ActorCell *ActorCell) WatchRequestTimeout(
 	context.AfterFunc(
 		RequestCtx,
 		func() {
-			if !ActorCell.UnregisterPendingRequest(RequestID) {
+			if !ActorCell.UnregisterPendingRequest(RequestID) { // Проверяет актуальность Request
 				return
 			}
 
-			switch RequestCtx.Err() {
+			switch RequestCtx.Err() { // Устанавливает причину завершения Request
 			case context.DeadlineExceeded:
-				err := ActorCell.Send(
+				err := ActorCell.Send( // Send самому себе о том, что Request закончился по Timeout
 					Mail{
 						From:      ActorCell.AID,
 						To:        ActorCell.AID,

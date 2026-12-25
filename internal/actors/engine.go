@@ -12,6 +12,33 @@ type ActorEngine struct {
 	ActorRegistry *ActorRegistry
 }
 
+/*
+Получает MailboxSize от Kind актора
+
+По дефолту MailboxSize = 10000
+*/
+func (ActorEngine *ActorEngine) getMailboxSize(
+	Kind Kind,
+) int {
+	const DefaultMailboxSize = 10000
+
+	Config := ActorEngine.ActorConfig
+	if Config == nil {
+		return DefaultMailboxSize
+	}
+
+	switch Kind {
+	case BudgetActorKind:
+		return Config.Budget.MailboxSize
+
+	case MarketManagerActor:
+		return Config.MarketManager.MailboxSize
+
+	default:
+		return DefaultMailboxSize
+	}
+}
+
 func (ActorEngine *ActorEngine) CreateActorCell(
 	ActorCtx context.Context,
 	cancel context.CancelFunc,
@@ -22,7 +49,7 @@ func (ActorEngine *ActorEngine) CreateActorCell(
 		Kind:  Kind,
 		Actor: ActorFactory(),
 		Mailbox: Mailbox{
-			Mails: make(chan Mail, 16), // Создает Mailbox на 16 сообщений
+			Mails: make(chan Mail, ActorEngine.getMailboxSize(Kind)),
 		},
 		PendingRequests: make(map[uuid.UUID]PendingRequest),
 		Api: &ActorAPI{
@@ -108,11 +135,39 @@ func (ActorEngine *ActorEngine) Send(
 
 /*
 Errors:
+  - [MAILBOX_IS_FULL]
+  - [MAIL_NOT_SENDED]
+*/
+func (ActorEngine *ActorEngine) sendRequest(
+	RequestCtx context.Context,
+	From AID,
+	ActorCell *ActorCell,
+	Msg ActorMessage,
+	RequestID uuid.UUID,
+) error {
+	if err := RequestCtx.Err(); err != nil {
+		return err
+	}
+
+	return ActorCell.Send(
+		Mail{
+			From:       From,
+			To:         ActorCell.AID,
+			Message:    Msg,
+			Type:       MailRequest,
+			RequestID:  RequestID,
+			RequestCtx: RequestCtx,
+		},
+	)
+}
+
+/*
+Errors:
   - [AID_NOT_FOUND]
   - [MAILBOX_IS_FULL]
   - [MAIL_NOT_SENDED]
 */
-func (ActorEngine *ActorEngine) Request(
+func (ActorEngine *ActorEngine) RequestByAID(
 	ctx context.Context,
 	From AID,
 	To AID,
@@ -125,57 +180,40 @@ func (ActorEngine *ActorEngine) Request(
 		return err
 	}
 
-	err = ActorCell.Send( // Отправка Mail конкретному Актору
-		Mail{
-			From:       From,
-			To:         To,
-			Message:    Msg,
-			Type:       MailRequest,
-			RequestID:  RequestID,
-			RequestCtx: RequestCtx,
-		},
+	return ActorEngine.sendRequest(
+		RequestCtx,
+		From,
+		ActorCell,
+		Msg,
+		RequestID,
 	)
-	if err != nil {
-		return err
-	}
-
-	return nil
 }
 
+/*
+Errors:
+  - [GROUP_NOT_FOUND]
+*/
 func (ActorEngine *ActorEngine) RequestByKind(
 	ctx context.Context,
+	From AID,
 	Kind Kind,
 	Msg ActorMessage,
-	From AID,
 	RequestID uuid.UUID,
 	RequestCtx context.Context,
 ) error {
 
-	ActorCell, err := ActorEngine.ActorRegistry.Route(ctx, Kind)
+	ActorCell, err := ActorEngine.ActorRegistry.RouteByKind(ctx, Kind)
 	if err != nil {
 		return err
 	}
 
-	if err := RequestCtx.Err(); err != nil {
-		return err
-	}
-
-	err = ActorCell.Send(
-		Mail{
-			From:       From,
-			To:         ActorCell.AID,
-			Message:    Msg,
-			Type:       MailRequest,
-			RequestID:  RequestID,
-			RequestCtx: RequestCtx,
-		},
+	return ActorEngine.sendRequest(
+		RequestCtx,
+		From,
+		ActorCell,
+		Msg,
+		RequestID,
 	)
-
-	if err != nil {
-		return err
-	}
-	return nil
-
 }
 
 /*

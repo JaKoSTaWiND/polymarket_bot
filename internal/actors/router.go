@@ -1,14 +1,5 @@
 package actors
 
-import (
-	"errors"
-)
-
-var (
-	NO_AVAILABLE_ACTORS = errors.New("Нет доступных акторов")
-	GROUP_NOT_FOUND     = errors.New("ActorGroup не найдена")
-)
-
 type RouterMethod func(ActorCells []*ActorCell) (*ActorCell, error)
 
 type ActorRouter struct {

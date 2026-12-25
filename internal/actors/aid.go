@@ -8,7 +8,7 @@ const (
 )
 
 type ID string  // Конкретный ID Актора
-type AID string // Kind/ID
+type AID string // Kind:ID
 
 const KindSeparator = ":"
 const AIDSeparator = "/"

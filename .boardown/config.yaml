@@ -1,5 +1,7 @@
 minVersion: 0.13.0
 idPrefix: PB
-nextId: 7
+nextId: 15
 projectName: polymarket_bot
 theme: dark
+labels:
+  - Doing
