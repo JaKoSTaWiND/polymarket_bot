@@ -39,14 +39,17 @@ func (ActorEngine *ActorEngine) getMailboxSize(
 	}
 }
 
-func (ActorEngine *ActorEngine) CreateActorCell(
+func (ActorEngine *ActorEngine) createActorCell(
 	ActorCtx context.Context,
 	cancel context.CancelFunc,
 	Kind Kind,
+	ParentAID AID,
 	ActorFactory ActorFactory,
 ) *ActorCell {
+	
 	ActorCell := &ActorCell{ // Создает ActorCell
 		Kind:  Kind,
+		ParentAID: ParentAID,
 		Actor: ActorFactory(),
 		Mailbox: Mailbox{
 			Mails: make(chan Mail, ActorEngine.getMailboxSize(Kind)),
@@ -66,7 +69,7 @@ func (ActorEngine *ActorEngine) CreateActorCell(
 }
 
 /*
-Создает ActorCell и регистрирует его в ActorRegistry.Actors
+Создает родительский [ActorCell] (ParentAID == "") и регистрирует его в [ActorRegistry.Actors]
 
 Errors:
   - [AID_ALREADY_TAKEN]
@@ -79,12 +82,37 @@ func (ActorEngine *ActorEngine) Spawn(
 	ID ID,
 	ActorFactory ActorFactory,
 ) error {
+	return ActorEngine.spawn(
+		ctx,
+		"",
+		Kind,
+		ID,
+		ActorFactory,
+	)
+}
+
+/*
+Создает [ActorCell] и регистрирует его в [ActorRegistry.Actors]
+
+Errors:
+  - [AID_ALREADY_TAKEN]
+  - [AID_NOT_FOUND]
+  - [ACTOR_SYSTEM_SHUTDOWNING]
+*/
+func (ActorEngine *ActorEngine) spawn(
+	ctx context.Context,
+	ParentAID AID,
+	Kind Kind,
+	ID ID,
+	ActorFactory ActorFactory,
+) error {
 	ActorCtx, cancel := context.WithCancel(context.Background())
 
-	ActorCell := ActorEngine.CreateActorCell(
+	ActorCell := ActorEngine.createActorCell(
 		ActorCtx,
 		cancel,
 		Kind,
+		ParentAID,
 		ActorFactory,
 	)
 

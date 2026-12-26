@@ -10,10 +10,12 @@ import (
 )
 
 type ActorCell struct {
-	AID     AID
-	Kind    Kind
-	Actor   ActorI
-	Mailbox Mailbox
+	AID       AID
+	Kind      Kind
+	ParentAID AID
+	Children  []AID
+	Actor     ActorI
+	Mailbox   Mailbox
 
 	PendingRequests map[uuid.UUID]PendingRequest
 	PendingMutex    sync.Mutex

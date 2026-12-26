@@ -11,4 +11,6 @@ var (
 	ACTOR_SYSTEM_SHUTDOWNING = errors.New("Actor System завершается")
 	NO_AVAILABLE_ACTORS      = errors.New("Нет доступных акторов")
 	GROUP_NOT_FOUND          = errors.New("ActorGroup не найдена")
+	PARENT_NOT_FOUND         = errors.New("Родительский актор не найден")
+	PARENT_STOPPING          = errors.New("Родительский актор останавливается")
 )

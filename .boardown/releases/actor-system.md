@@ -83,10 +83,10 @@ updatedAt: "2026-12-25T03:42:04.887Z"
 ---
 id: PB-13
 type: feature
-status: todo
-order: 500
+status: in-progress
+order: 700
 createdAt: "2026-12-25T03:42:18.461Z"
-updatedAt: "2026-12-25T03:43:17.720Z"
+updatedAt: "2026-12-25T03:47:21.491Z"
 ---
 
 child children parent spawnchild

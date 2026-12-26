@@ -188,3 +188,54 @@ func (ActorAPI *ActorAPI) Respond(
 		ActorAPI.RequestID,
 	)
 }
+
+// Создаёт дочернего актора
+func (ActorAPI *ActorAPI) SpawnChild(
+    ctx context.Context,
+    Kind Kind,
+    ID ID,
+    ActorFactory ActorFactory,
+) error {
+    return ActorAPI.ActorEngine.spawn(
+        ctx,
+        ActorAPI.Self,
+        Kind,
+        ID,
+        ActorFactory,
+    )
+}
+
+// Возвращает AID родителя
+func (ActorAPI *ActorAPI) Parent() (AID, bool) {
+    ParentAID := ActorAPI.ActorCell.ParentAID
+
+    return ParentAID, ParentAID != ""
+}
+
+// Возвращает конкретного ребёнка
+func (ActorAPI *ActorAPI) Child(
+    Kind Kind,
+    ID ID,
+) (AID, bool) {
+    return ActorAPI.ActorEngine.ActorRegistry.Child(
+        ActorAPI.Self,
+        SetAID(Kind, ID),
+    )
+}
+
+// Возвращает всех детей
+func (ActorAPI *ActorAPI) Children() []AID {
+    return ActorAPI.ActorEngine.ActorRegistry.Children(
+        ActorAPI.Self,
+    )
+}
+
+// Возвращает всех детей указанного Kind
+func (ActorAPI *ActorAPI) ChildrenByKind(
+    Kind Kind,
+) []AID {
+    return ActorAPI.ActorEngine.ActorRegistry.ChildrenByKind(
+        ActorAPI.Self,
+        Kind,
+    )
+}

@@ -44,6 +44,8 @@ func (ActorRegistry *ActorRegistry) NextIDLocked(
 /*
 Добавляет ActorCell в ActorRegistry.Actors
 
+  - Проверяет на уникальный AID
+
 Errors:
   - [AID_ALREADY_TAKEN]
   - [ACTOR_SYSTEM_SHUTDOWNING]
@@ -56,11 +58,37 @@ func (ActorRegistry *ActorRegistry) Register(
 	ActorRegistry.Mutex.Lock()
 	defer ActorRegistry.Mutex.Unlock()
 
-	if ActorRegistry.IsShutdown { // Если ActorEngine начал ActorEngine.Shutdown{}
+	// Проверяет состояние Actor System
+	if ActorRegistry.IsShutdown {
 		return ACTOR_SYSTEM_SHUTDOWNING
 	}
 
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
+	/*--------------- PARENT ---------------*/
+
+	Parent := ActorRegistry.Actors[ActorCell.ParentAID]
+
+	// Если создаётся дочерний актор
+	if ActorCell.ParentAID != "" {
+		if Parent == nil {
+			return PARENT_NOT_FOUND
+		}
+
+		Parent.AcceptMails.Lock()
+		defer Parent.AcceptMails.Unlock()
+
+		if Parent.Stopping {
+			return PARENT_STOPPING
+		}
+	}
+
+	/*--------------- GROUP ---------------*/
+
 	Group := ActorRegistry.Groups[ActorCell.Kind]
+
 	if Group == nil {
 		Group = &ActorGroup{}
 		ActorRegistry.Groups[ActorCell.Kind] = Group
@@ -70,22 +98,37 @@ func (ActorRegistry *ActorRegistry) Register(
 		Group.RouterMethod = MinMailbox
 	}
 
+	/*--------------- AID ---------------*/
+
+	// Генерирует ID, если он не задан вручную
 	if ID == "" {
 		ID = ActorRegistry.NextIDLocked(ActorCell.Kind)
 	}
 
 	AID := SetAID(ActorCell.Kind, ID)
 
+	// Проверяет уникальность AID
 	_, exists := ActorRegistry.Actors[AID]
-	if exists { // Если Actor с таким AID уже есть
+	if exists {
 		return AID_ALREADY_TAKEN
 	}
+
+	/*--------------- REGISTER ---------------*/
 
 	ActorCell.AID = AID
 	ActorCell.Api.Self = AID
 
+	// Добавляет актора в глобальный Registry
 	ActorRegistry.Actors[AID] = ActorCell
+
+	// Добавляет актора в группу
 	Group.Members = append(Group.Members, ActorCell)
+
+	// Добавляет AID ребёнка родителю
+	if Parent != nil {
+		Parent.Children = append(Parent.Children, AID)
+	}
+
 	return nil
 }
 
@@ -103,22 +146,52 @@ func (ActorRegistry *ActorRegistry) Unregister(
 	ActorRegistry.Mutex.Lock()
 	defer ActorRegistry.Mutex.Unlock()
 
+	// Находит актора
 	ActorCell, exists := ActorRegistry.Actors[AID]
 	if !exists {
 		return AID_NOT_FOUND
 	}
 
+	/*--------------- PARENT ---------------*/
+
+	// Удаляет AID актора из Children родителя
+	if ActorCell.ParentAID != "" {
+		Parent := ActorRegistry.Actors[ActorCell.ParentAID]
+
+		if Parent != nil {
+			Index := slices.Index(Parent.Children, AID)
+
+			if Index >= 0 {
+				Parent.Children = slices.Delete(
+					Parent.Children,
+					Index,
+					Index+1,
+				)
+			}
+		}
+	}
+
+	/*--------------- GROUP ---------------*/
+
+	// Удаляет актора из группы
 	Group := ActorRegistry.Groups[ActorCell.Kind]
+
 	if Group != nil {
 		Index := slices.Index(Group.Members, ActorCell)
+
 		if Index >= 0 {
 			Group.Members = slices.Delete(
-				Group.Members, Index, Index+1,
+				Group.Members,
+				Index,
+				Index+1,
 			)
 		}
 	}
 
-	delete(ActorRegistry.Actors, AID) // Удаление Актора из ActorRegistry.Actors по AID
+	/*--------------- UNREGISTER ---------------*/
+
+	delete(ActorRegistry.Actors, AID)
+
 	return nil
 }
 
@@ -176,7 +249,7 @@ func (ActorRegistry *ActorRegistry) RegistryShutdown(
 
 /*
 Errors:
-	- [GROUP_NOT_FOUND]
+  - [GROUP_NOT_FOUND]
 */
 func (ActorRegistry *ActorRegistry) RouteByKind(
 	ctx context.Context,
@@ -213,7 +286,7 @@ func (ActorRegistry *ActorRegistry) RouteByKind(
 Ищет ActorGroup по Kind
 
 Требует закрытого мьютекса
-	
+
 	Errors:
 		- GROUP_NOT_FOUND
 */
@@ -227,4 +300,67 @@ func (ActorRegistry *ActorRegistry) GetGroupByKindLocked(
 	}
 
 	return Group, nil
+}
+
+func (ActorRegistry *ActorRegistry) Child(
+	ParentAID AID,
+	ChildAID AID,
+) (AID, bool) {
+	ActorRegistry.Mutex.RLock()
+	defer ActorRegistry.Mutex.RUnlock()
+
+	if ParentAID == "" {
+		return "", false
+	}
+
+	Child, exists := ActorRegistry.Actors[ChildAID]
+	if !exists {
+		return "", false
+	}
+
+	// Проверяет принадлежность ребёнка родителю
+	if Child.ParentAID != ParentAID {
+		return "", false
+	}
+
+	return Child.AID, true
+}
+
+func (ActorRegistry *ActorRegistry) Children(
+	ParentAID AID,
+) []AID {
+	ActorRegistry.Mutex.RLock()
+	defer ActorRegistry.Mutex.RUnlock()
+
+	Parent, exists := ActorRegistry.Actors[ParentAID]
+	if !exists {
+		return nil
+	}
+
+	return slices.Clone(Parent.Children)
+}
+
+func (ActorRegistry *ActorRegistry) ChildrenByKind(
+	ParentAID AID,
+	Kind Kind,
+) []AID {
+	ActorRegistry.Mutex.RLock()
+	defer ActorRegistry.Mutex.RUnlock()
+
+	Parent, exists := ActorRegistry.Actors[ParentAID]
+	if !exists {
+		return nil
+	}
+
+	Children := make([]AID, 0, len(Parent.Children))
+
+	for _, ChildAID := range Parent.Children {
+		Child, exists := ActorRegistry.Actors[ChildAID]
+
+		if exists && Child.Kind == Kind {
+			Children = append(Children, ChildAID)
+		}
+	}
+
+	return Children
 }
