@@ -54,6 +54,7 @@ func (ActorRegistry *ActorRegistry) Register(
 	ctx context.Context,
 	ActorCell *ActorCell,
 	ID ID,
+	ExpectedParent *ActorCell,
 ) error {
 	ActorRegistry.Mutex.Lock()
 	defer ActorRegistry.Mutex.Unlock()
@@ -71,9 +72,9 @@ func (ActorRegistry *ActorRegistry) Register(
 
 	Parent := ActorRegistry.Actors[ActorCell.ParentAID]
 
-	// Если создаётся дочерний актор
 	if ActorCell.ParentAID != "" {
-		if Parent == nil {
+
+		if Parent == nil || Parent != ExpectedParent { // проверка тот же экземпляр Актора по адресу в памяти а не по AID
 			return PARENT_NOT_FOUND
 		}
 
@@ -139,17 +140,17 @@ func (ActorRegistry *ActorRegistry) Register(
 Errors:
   - [AID_NOT_FOUND]
 */
-func (ActorRegistry *ActorRegistry) Unregister(
+func (ActorRegistry *ActorRegistry) unregister(
 	ctx context.Context,
-	AID AID,
+	ActorCell *ActorCell,
 ) error {
 	ActorRegistry.Mutex.Lock()
 	defer ActorRegistry.Mutex.Unlock()
 
-	// Находит актора
-	ActorCell, exists := ActorRegistry.Actors[AID]
-	if !exists {
-		return AID_NOT_FOUND
+	AID := ActorCell.AID
+	
+	if ActorRegistry.Actors[AID] != ActorCell {
+    return AID_NOT_FOUND
 	}
 
 	/*--------------- PARENT ---------------*/
@@ -217,12 +218,12 @@ func (ActorRegistry *ActorRegistry) FindActor(
 }
 
 // Возвращает все ActorCell
-func (ActorRegistry *ActorRegistry) GetAllActors(
+func (ActorRegistry *ActorRegistry) GetAllCells(
 	ctx context.Context,
 ) []*ActorCell {
 	ActorRegistry.Mutex.RLock()
 	defer ActorRegistry.Mutex.RUnlock()
-	return ActorRegistry.GetAllActorsLocked()
+	return ActorRegistry.GetAllCellsLocked()
 }
 
 /*
@@ -230,7 +231,7 @@ func (ActorRegistry *ActorRegistry) GetAllActors(
 
 Требует закрытого мьютекса
 */
-func (ActorRegistry *ActorRegistry) GetAllActorsLocked() []*ActorCell {
+func (ActorRegistry *ActorRegistry) GetAllCellsLocked() []*ActorCell {
 	return slices.Collect(maps.Values(ActorRegistry.Actors))
 }
 
@@ -244,7 +245,7 @@ func (ActorRegistry *ActorRegistry) RegistryShutdown(
 
 	ActorRegistry.IsShutdown = true
 
-	return ActorRegistry.GetAllActorsLocked()
+	return ActorRegistry.GetAllCellsLocked()
 }
 
 /*
@@ -302,7 +303,92 @@ func (ActorRegistry *ActorRegistry) GetGroupByKindLocked(
 	return Group, nil
 }
 
-func (ActorRegistry *ActorRegistry) Child(
+//============================== Get Children AIDS by Parent AID ==============================
+
+func (ActorRegistry *ActorRegistry) GetChildrenAIDSByParentAID(
+	ctx context.Context,
+	ParentAID AID,
+) []AID {
+	ActorRegistry.Mutex.RLock()
+	defer ActorRegistry.Mutex.RUnlock()
+
+	return ActorRegistry.GetChildrenAIDSByParentAIDLocked(ctx, ParentAID)
+}
+
+func (ActorRegistry *ActorRegistry) GetChildrenAIDSByParentAIDLocked(
+	ctx context.Context,
+	ParentAID AID,
+) []AID {
+	Parent, exists := ActorRegistry.Actors[ParentAID]
+	if !exists {
+		return nil
+	}
+
+	return slices.Clone(Parent.Children)
+}
+
+func (ActorRegistry *ActorRegistry) ChildrenByKind(
+	ParentAID AID,
+	Kind Kind, // Kind Child по которому идет фильтрация
+) []AID {
+	ActorRegistry.Mutex.RLock()
+	defer ActorRegistry.Mutex.RUnlock()
+
+	Parent, exists := ActorRegistry.Actors[ParentAID]
+	if !exists {
+		return nil
+	}
+
+	Children := make([]AID, 0, len(Parent.Children))
+
+	for _, ChildAID := range Parent.Children {
+		Child, exists := ActorRegistry.Actors[ChildAID]
+
+		if exists && Child.Kind == Kind {
+			Children = append(Children, ChildAID)
+		}
+	}
+
+	return Children
+}
+
+//============================== Get Cells by AID ==============================
+
+/*
+Получает массив ActorCell по массиву AID
+*/
+func (ActorRegistry *ActorRegistry) GetCellsByAID(
+	ctx context.Context,
+	AIDS []AID,
+) []*ActorCell {
+	ActorRegistry.Mutex.RLock()
+	defer ActorRegistry.Mutex.RUnlock()
+
+	return ActorRegistry.GetCellsByAIDLocked(ctx, AIDS)
+}
+
+func (ActorRegistry *ActorRegistry) GetCellsByAIDLocked(
+	ctx context.Context,
+	AIDS []AID,
+) []*ActorCell {
+	ActorCells := make([]*ActorCell, 0, len(AIDS))
+
+	for _, AID := range AIDS {
+		ActorCell, exists := ActorRegistry.Actors[AID]
+		if !exists {
+			continue
+		}
+
+		ActorCells = append(ActorCells, ActorCell)
+	}
+
+	return ActorCells
+}
+
+/*
+Проверяет является ли ChildAID дочерним Актором к ParentAID
+*/
+func (ActorRegistry *ActorRegistry) GetChildAIDByParentCell(
 	ParentAID AID,
 	ChildAID AID,
 ) (AID, bool) {
@@ -326,41 +412,50 @@ func (ActorRegistry *ActorRegistry) Child(
 	return Child.AID, true
 }
 
-func (ActorRegistry *ActorRegistry) Children(
-	ParentAID AID,
+// GetChildrenAIDSByParentCell возвращает копию списка AID непосредственных детей ParentCell.
+// Для nil или уже снятого с регистрации экземпляра возвращает nil.
+func (ActorRegistry *ActorRegistry) GetChildrenAIDSByParentCell(
+	ParentCell *ActorCell,
 ) []AID {
 	ActorRegistry.Mutex.RLock()
 	defer ActorRegistry.Mutex.RUnlock()
 
-	Parent, exists := ActorRegistry.Actors[ParentAID]
-	if !exists {
+	if ParentCell == nil || ActorRegistry.Actors[ParentCell.AID] != ParentCell {
 		return nil
 	}
 
-	return slices.Clone(Parent.Children)
+	return slices.Clone(ParentCell.Children)
 }
 
-func (ActorRegistry *ActorRegistry) ChildrenByKind(
-	ParentAID AID,
-	Kind Kind,
-) []AID {
+// IsChildAIDByParentCell проверяет, входит ли ChildAID в список непосредственных детей ParentCell.
+// Для nil или уже снятого с регистрации экземпляра возвращает false.
+func (ActorRegistry *ActorRegistry) IsChildAIDByParentCell(
+	ParentCell *ActorCell,
+	ChildAID AID,
+) bool {
 	ActorRegistry.Mutex.RLock()
 	defer ActorRegistry.Mutex.RUnlock()
 
-	Parent, exists := ActorRegistry.Actors[ParentAID]
-	if !exists {
-		return nil
+	if ParentCell == nil || ActorRegistry.Actors[ParentCell.AID] != ParentCell {
+		return false
 	}
 
-	Children := make([]AID, 0, len(Parent.Children))
+	return slices.Contains(ParentCell.Children, ChildAID)
+}
 
-	for _, ChildAID := range Parent.Children {
-		Child, exists := ActorRegistry.Actors[ChildAID]
+/*
+Получает массив ActorCell дочерних Акторов по ActorCell родителя
+*/
+func (ActorRegistry *ActorRegistry) GetChildrenCellsByParentCell(
+	ctx context.Context,
+	ParentCell *ActorCell,
+) []*ActorCell {
+	ActorRegistry.Mutex.RLock()
+	defer ActorRegistry.Mutex.RUnlock()
 
-		if exists && Child.Kind == Kind {
-			Children = append(Children, ChildAID)
-		}
-	}
+	ChildrenAIDS := ParentCell.Children
 
-	return Children
+	ChildrenCells := ActorRegistry.GetCellsByAIDLocked(ctx, ChildrenAIDS)
+
+	return ChildrenCells
 }

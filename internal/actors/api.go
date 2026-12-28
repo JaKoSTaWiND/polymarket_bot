@@ -39,9 +39,9 @@ func (ActorAPI *ActorAPI) Send(
 
 /*
 Подготавливает Request:
-	- проверяет ошибку ctx
-	- генерирует RequestID
-	- записывает Request в ActorCell.PendingRequests
+  - проверяет ошибку ctx
+  - генерирует RequestID
+  - записывает Request в ActorCell.PendingRequests
 */
 func (ActorAPI *ActorAPI) createRequest(
 	ctx context.Context,
@@ -70,8 +70,8 @@ func (ActorAPI *ActorAPI) createRequest(
 
 /*
 Завершает отправку Request:
-	- если err, то удаляет запись Request из ActorCell.PendingRequests
-	- создает обработчик на Timeout Request
+  - если err, то удаляет запись Request из ActorCell.PendingRequests
+  - создает обработчик на Timeout Request
 */
 func (ActorAPI *ActorAPI) finishRequestSend(
 	RequestCtx context.Context,
@@ -133,7 +133,7 @@ func (ActorAPI *ActorAPI) RequestByAID(
 Отправляет Request Актору исходя из RouterMethod по выбранному Kind
 
 Errors:
-	- [GROUP_NOT_FOUND]
+  - [GROUP_NOT_FOUND]
 */
 func (ActorAPI *ActorAPI) RequestByKind(
 	ctx context.Context,
@@ -191,51 +191,48 @@ func (ActorAPI *ActorAPI) Respond(
 
 // Создаёт дочернего актора
 func (ActorAPI *ActorAPI) SpawnChild(
-    ctx context.Context,
-    Kind Kind,
-    ID ID,
-    ActorFactory ActorFactory,
+	ctx context.Context,
+	Kind Kind,
+	ID ID,
+	ActorFactory ActorFactory,
 ) error {
-    return ActorAPI.ActorEngine.spawn(
-        ctx,
-        ActorAPI.Self,
-        Kind,
-        ID,
-        ActorFactory,
-    )
+	return ActorAPI.ActorEngine.spawn(
+		ctx,
+		ActorAPI.ActorCell,
+		Kind,
+		ID,
+		ActorFactory,
+	)
+}
+
+func (ActorAPI *ActorAPI) StopChildren(
+	ctx context.Context,
+	Graceful bool,
+) {
+	ActorAPI.ActorEngine.StopChildren(ctx, ActorAPI.ActorCell, Graceful)
 }
 
 // Возвращает AID родителя
 func (ActorAPI *ActorAPI) Parent() (AID, bool) {
-    ParentAID := ActorAPI.ActorCell.ParentAID
+	ParentAID := ActorAPI.ActorCell.ParentAID
 
-    return ParentAID, ParentAID != ""
+	return ParentAID, ParentAID != ""
 }
 
-// Возвращает конкретного ребёнка
-func (ActorAPI *ActorAPI) Child(
-    Kind Kind,
-    ID ID,
+// IsChild возвращает AID ребёнка с указанными Kind и ID или пустой AID и false.
+func (ActorAPI *ActorAPI) IsChild(
+	Kind Kind,
+	ID ID,
 ) (AID, bool) {
-    return ActorAPI.ActorEngine.ActorRegistry.Child(
-        ActorAPI.Self,
-        SetAID(Kind, ID),
-    )
+	ChildAID := SetAID(Kind, ID)
+	if !ActorAPI.ActorEngine.ActorRegistry.IsChildAIDByParentCell(ActorAPI.ActorCell, ChildAID) {
+		return "", false
+	}
+
+	return ChildAID, true
 }
 
-// Возвращает всех детей
+// Children возвращает копию списка AID непосредственных детей актора.
 func (ActorAPI *ActorAPI) Children() []AID {
-    return ActorAPI.ActorEngine.ActorRegistry.Children(
-        ActorAPI.Self,
-    )
-}
-
-// Возвращает всех детей указанного Kind
-func (ActorAPI *ActorAPI) ChildrenByKind(
-    Kind Kind,
-) []AID {
-    return ActorAPI.ActorEngine.ActorRegistry.ChildrenByKind(
-        ActorAPI.Self,
-        Kind,
-    )
+	return ActorAPI.ActorEngine.ActorRegistry.GetChildrenAIDSByParentCell(ActorAPI.ActorCell)
 }

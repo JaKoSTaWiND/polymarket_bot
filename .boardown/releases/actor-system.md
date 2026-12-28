@@ -105,3 +105,14 @@ updatedAt: "2026-12-25T03:43:51.051Z"
 subscribe
 unsubscribe
 publish
+
+## middleware
+
+---
+id: PB-15
+type: feature
+status: todo
+order: 800
+createdAt: "2026-12-26T17:17:01.808Z"
+updatedAt: "2026-12-26T17:17:01.808Z"
+---

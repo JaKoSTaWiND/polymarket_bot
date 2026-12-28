@@ -25,7 +25,7 @@ type ActorCell struct {
 	AcceptMails sync.Mutex
 	Stopping    bool
 
-	Cancel context.CancelFunc
+	cancel context.CancelFunc
 	Done   chan struct{}
 }
 
@@ -188,8 +188,9 @@ func (ActorCell *ActorCell) UnregisterPendingRequest(
 	return true
 }
 
-// Останавливает Актора, блокает Mailbox дя новых Mail
-func (ActorCell *ActorCell) Stop(
+// Останавливает Актора, блокает Mailbox для новых Mail
+func (ActorCell *ActorCell) stopSelf(
+	ctx context.Context,
 	Graceful bool,
 ) {
 	ActorCell.AcceptMails.Lock()
@@ -197,7 +198,7 @@ func (ActorCell *ActorCell) Stop(
 
 	if ActorCell.Stopping {
 		if !Graceful {
-			ActorCell.Cancel()
+			ActorCell.cancel()
 		}
 		return
 	}
@@ -209,5 +210,5 @@ func (ActorCell *ActorCell) Stop(
 		return
 	}
 
-	ActorCell.Cancel()
+	ActorCell.cancel()
 }
