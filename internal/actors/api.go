@@ -14,6 +14,7 @@ type ActorAPI struct {
 	Ctx         context.Context // Отменяется при Stop(..., false) или после выхода из Run.
 	RequestID   uuid.UUID
 	RequestCtx  context.Context // Контекст для управления Request
+	replyChan   chan ActorMessage
 }
 
 /*
@@ -29,7 +30,7 @@ func (ActorAPI *ActorAPI) Send(
 	To AID,
 	Msg ActorMessage,
 ) error {
-	return ActorAPI.ActorEngine.Send(
+	return ActorAPI.ActorEngine.send(
 		ctx,
 		ActorAPI.Self,
 		To,
@@ -113,13 +114,14 @@ func (ActorAPI *ActorAPI) RequestByAID(
 	}
 
 	// отправить ActorEngine.Request()
-	err = ActorAPI.ActorEngine.RequestByAID(
+	err = ActorAPI.ActorEngine.requestByAID(
 		ctx,
 		ActorAPI.Self,
 		To,
 		Msg,
 		RequestID,
 		RequestCtx,
+		nil,
 	)
 
 	return ActorAPI.finishRequestSend(
@@ -151,13 +153,14 @@ func (ActorAPI *ActorAPI) RequestByKind(
 		return uuid.Nil(), err
 	}
 
-	err = ActorAPI.ActorEngine.RequestByKind(
+	err = ActorAPI.ActorEngine.requestByKind(
 		ctx,
 		ActorAPI.Self,
 		Kind,
 		Msg,
 		RequestID,
 		RequestCtx,
+		nil,
 	)
 
 	return ActorAPI.finishRequestSend(RequestCtx, RequestID, err)
@@ -175,12 +178,21 @@ func (ActorAPI *ActorAPI) Respond(
 		return INVALID_REQUESTCTX
 	}
 
+	if ActorAPI.replyChan != nil {
+		select {
+		case ActorAPI.replyChan <- Msg:
+			return nil
+		default:
+			return ALREADY_RESPONDED
+		}
+	}
+
 	err := ActorAPI.RequestCtx.Err()
 	if err != nil {
 		return err
 	}
 
-	return ActorAPI.ActorEngine.Respond(
+	return ActorAPI.ActorEngine.respond(
 		ActorAPI.RequestCtx,
 		ActorAPI.Self,
 		ActorAPI.Sender,

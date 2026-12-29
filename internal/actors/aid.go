@@ -1,14 +1,8 @@
 package actors
 
 type Kind string // Категория Актора
-
-const (
-	BudgetActorKind    Kind = "budget_actor"
-	MarketManagerActor Kind = "market_manager_actor"
-)
-
-type ID string  // Конкретный ID Актора
-type AID string // Kind:ID
+type ID string   // Конкретный ID Актора
+type AID string  // Kind:ID
 
 const KindSeparator = ":"
 const ChildSeparator = "/"

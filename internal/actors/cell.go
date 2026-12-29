@@ -53,6 +53,7 @@ func (ActorCell *ActorCell) Run(
 			Api.Sender = Mail.From
 			Api.RequestID = Mail.RequestID
 			Api.RequestCtx = Mail.RequestCtx
+			Api.replyChan = Mail.replyChan	
 			ActorCell.Actor.Receive(&Api, Mail.Message)
 
 		case <-ctx.Done():

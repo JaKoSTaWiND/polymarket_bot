@@ -13,4 +13,5 @@ var (
 	GROUP_NOT_FOUND          = errors.New("ActorGroup не найдена")
 	PARENT_NOT_FOUND         = errors.New("Родительский актор не найден")
 	PARENT_STOPPING          = errors.New("Родительский актор останавливается")
+	ALREADY_RESPONDED        = errors.New("Ответ на Request уже был отправлен")
 )

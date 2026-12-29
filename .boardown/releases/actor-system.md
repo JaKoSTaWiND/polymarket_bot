@@ -83,10 +83,10 @@ updatedAt: "2026-12-25T03:42:04.887Z"
 ---
 id: PB-13
 type: feature
-status: in-progress
-order: 700
+status: done
+order: 325
 createdAt: "2026-12-25T03:42:18.461Z"
-updatedAt: "2026-12-25T03:47:21.491Z"
+updatedAt: "2026-12-29T14:41:41.517Z"
 ---
 
 child children parent spawnchild
@@ -116,3 +116,16 @@ order: 800
 createdAt: "2026-12-26T17:17:01.808Z"
 updatedAt: "2026-12-26T17:17:01.808Z"
 ---
+
+## переработать конфиги аткоров
+
+---
+id: PB-16
+type: feature
+status: todo
+order: 900
+createdAt: "2026-12-29T15:19:07.231Z"
+updatedAt: "2026-12-29T15:19:07.231Z"
+---
+
+у меня должна быть функция CreateConfig которая возвращает struct любой

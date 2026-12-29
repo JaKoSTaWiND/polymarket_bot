@@ -21,6 +21,7 @@ type Mail struct { // Метаданные для сообщений
 	Type       MailType
 	RequestID  uuid.UUID
 	RequestCtx context.Context
+	replyChan  chan ActorMessage
 }
 
 type Mailbox struct {
