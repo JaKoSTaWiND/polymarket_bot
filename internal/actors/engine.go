@@ -40,7 +40,7 @@ func (ActorEngine *ActorEngine) GetMailboxSize(
 	// 	return Config.MarketManager.MailboxSize
 
 	// default:
-		return DefaultMailboxSize
+	return DefaultMailboxSize
 	// }
 }
 
@@ -214,7 +214,7 @@ func (ActorEngine *ActorEngine) createRequest(
 	context.Context, // RequestCtx
 	context.CancelFunc,
 	uuid.UUID, // RequestID
-	chan ActorMessage, // replyChan
+	*ReplyTo,
 	error,
 ) {
 	if err := ctx.Err(); err != nil {
@@ -227,20 +227,26 @@ func (ActorEngine *ActorEngine) createRequest(
 
 	RequestCtx, cancel := context.WithTimeout(ctx, Timeout)
 	RequestID := uuid.NewV7()
-	replyChan := make(chan ActorMessage, 1)
+	ReplyTo := outerReplyTo(RequestCtx)
 
-	return RequestCtx, cancel, RequestID, replyChan, nil
+	return RequestCtx, cancel, RequestID, ReplyTo, nil
 }
 
 func (ActorEngine *ActorEngine) waitResponse(
 	RequestCtx context.Context,
-	ReplyChan chan ActorMessage,
+	ReplyTo *ReplyTo,
 ) (ActorMessage, error) {
 	select {
-	case Resp := <-ReplyChan:
+	case Resp := <-ReplyTo.replyChan:
 		return Resp, nil
 	case <-RequestCtx.Done():
-		return nil, RequestCtx.Err()
+		// Если Respond уже попал в в буфер в момент отмены или тайммаута, то все равно заберет
+		select {
+		case Resp := <-ReplyTo.replyChan:
+			return Resp, nil
+		default:
+			return nil, RequestCtx.Err()
+		}
 	}
 }
 
@@ -256,7 +262,7 @@ func (ActorEngine *ActorEngine) request(
 	Msg ActorMessage,
 	RequestID uuid.UUID,
 	RequestCtx context.Context,
-	ReplyChan chan ActorMessage,
+	ReplyTo *ReplyTo,
 ) error {
 	if err := RequestCtx.Err(); err != nil {
 		return err
@@ -270,7 +276,7 @@ func (ActorEngine *ActorEngine) request(
 			Type:       MailRequest,
 			RequestID:  RequestID,
 			RequestCtx: RequestCtx,
-			replyChan:  ReplyChan,
+			replyTo:    ReplyTo,
 		},
 	)
 }
@@ -290,7 +296,7 @@ func (ActorEngine *ActorEngine) RequestByAID(
 	Msg ActorMessage,
 	Timeout time.Duration,
 ) (ActorMessage, error) {
-	RequestCtx, cancel, RequestID, ReplyChan, err := ActorEngine.createRequest(
+	RequestCtx, cancel, RequestID, ReplyTo, err := ActorEngine.createRequest(
 		ctx,
 		Timeout,
 	)
@@ -306,13 +312,13 @@ func (ActorEngine *ActorEngine) RequestByAID(
 		Msg,
 		RequestID,
 		RequestCtx,
-		ReplyChan,
+		ReplyTo,
 	)
 	if err != nil {
 		return nil, err
 	}
 
-	return ActorEngine.waitResponse(RequestCtx, ReplyChan)
+	return ActorEngine.waitResponse(RequestCtx, ReplyTo)
 }
 
 /*
@@ -328,7 +334,7 @@ func (ActorEngine *ActorEngine) requestByAID(
 	Msg ActorMessage,
 	RequestID uuid.UUID,
 	RequestCtx context.Context,
-	ReplyChan chan ActorMessage,
+	ReplyTo *ReplyTo,
 ) error {
 	ActorCell, err := ActorEngine.ActorRegistry.FindActor(ctx, To)
 	if err != nil {
@@ -342,7 +348,7 @@ func (ActorEngine *ActorEngine) requestByAID(
 		Msg,
 		RequestID,
 		RequestCtx,
-		ReplyChan,
+		ReplyTo,
 	)
 }
 
@@ -362,7 +368,7 @@ func (ActorEngine *ActorEngine) RequestByKind(
 	Msg ActorMessage,
 	Timeout time.Duration,
 ) (ActorMessage, error) {
-	RequestCtx, cancel, RequestID, ReplyChan, err := ActorEngine.createRequest(
+	RequestCtx, cancel, RequestID, ReplyTo, err := ActorEngine.createRequest(
 		ctx,
 		Timeout,
 	)
@@ -378,13 +384,13 @@ func (ActorEngine *ActorEngine) RequestByKind(
 		Msg,
 		RequestID,
 		RequestCtx,
-		ReplyChan,
+		ReplyTo,
 	)
 	if err != nil {
 		return nil, err
 	}
 
-	return ActorEngine.waitResponse(RequestCtx, ReplyChan)
+	return ActorEngine.waitResponse(RequestCtx, ReplyTo)
 }
 
 /*
@@ -398,7 +404,7 @@ func (ActorEngine *ActorEngine) requestByKind(
 	Msg ActorMessage,
 	RequestID uuid.UUID,
 	RequestCtx context.Context,
-	ReplyChan chan ActorMessage,
+	ReplyTo *ReplyTo,
 ) error {
 
 	ActorCell, err := ActorEngine.ActorRegistry.RouteByKind(ctx, Kind)
@@ -413,13 +419,15 @@ func (ActorEngine *ActorEngine) requestByKind(
 		Msg,
 		RequestID,
 		RequestCtx,
-		ReplyChan,
+		ReplyTo,
 	)
 }
 
 /*
 Errors:
   - [AID_NOT_FOUND]
+  - [MAILBOX_IS_FULL]
+  - [MAIL_NOT_SENDED]
 */
 func (ActorEngine *ActorEngine) respond(
 	ctx context.Context,

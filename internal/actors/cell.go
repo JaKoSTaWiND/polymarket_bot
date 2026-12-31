@@ -5,8 +5,6 @@ import (
 	"sync"
 	"time"
 	"uuid"
-
-	actors_messages "github.com/JaKoSTaWiND/polymarket_bot/internal/actors/messages"
 )
 
 type ActorCell struct {
@@ -19,6 +17,7 @@ type ActorCell struct {
 
 	PendingRequests map[uuid.UUID]PendingRequest
 	PendingMutex    sync.Mutex
+	pendingClosed   bool
 
 	Api *ActorAPI
 
@@ -32,6 +31,8 @@ type ActorCell struct {
 func (ActorCell *ActorCell) Run(
 	ctx context.Context,
 ) {
+	defer ActorCell.clearPendingRequests()
+
 	for {
 		select {
 		case Mail, ok := <-ActorCell.Mailbox.Mails:
@@ -53,7 +54,7 @@ func (ActorCell *ActorCell) Run(
 			Api.Sender = Mail.From
 			Api.RequestID = Mail.RequestID
 			Api.RequestCtx = Mail.RequestCtx
-			Api.replyChan = Mail.replyChan	
+			Api.replyTo = Mail.replyTo
 			ActorCell.Actor.Receive(&Api, Mail.Message)
 
 		case <-ctx.Done():
@@ -90,27 +91,28 @@ func (ActorCell *ActorCell) Send(
 // Записывает Запрос в PendingRequests
 func (ActorCell *ActorCell) RegisterPendingRequest(
 	ctx context.Context,
-	Msg ActorMessage,
 	Timeout time.Duration,
 	RequestID uuid.UUID,
-) context.Context {
+) (context.Context, error) {
 	if Timeout <= 0 {
 		Timeout = 5 * time.Second
 	}
 
+	ActorCell.PendingMutex.Lock()
+	defer ActorCell.PendingMutex.Unlock()
+
+	if ActorCell.pendingClosed {
+		return nil, context.Canceled
+	}
+
 	RequestCtx, cancel := context.WithTimeout(ctx, Timeout)
 
-	PendingRequest := PendingRequest{
-		Message:       Msg,
+	ActorCell.PendingRequests[RequestID] = PendingRequest{
 		RequestCtx:    RequestCtx,
 		RequestCancel: cancel,
 	}
 
-	ActorCell.PendingMutex.Lock()
-	ActorCell.PendingRequests[RequestID] = PendingRequest
-	ActorCell.PendingMutex.Unlock()
-
-	return RequestCtx
+	return RequestCtx, nil
 }
 
 // Регистрирует обработчик для завершения контекста Request при таймауте
@@ -133,7 +135,7 @@ func (ActorCell *ActorCell) WatchRequestTimeout(
 						To:        ActorCell.AID,
 						Type:      MailTimeout,
 						RequestID: RequestID,
-						Message: &actors_messages.TimeoutResponse{
+						Message: &TimeoutResponse{
 							RequestID: RequestID,
 						},
 					},
@@ -187,6 +189,18 @@ func (ActorCell *ActorCell) UnregisterPendingRequest(
 	delete(ActorCell.PendingRequests, RequestID)
 	PendingRequest.RequestCancel()
 	return true
+}
+
+func (ActorCell *ActorCell) clearPendingRequests() {
+	ActorCell.PendingMutex.Lock()
+	ActorCell.pendingClosed = true
+	Pending := ActorCell.PendingRequests
+	ActorCell.PendingRequests = nil
+	ActorCell.PendingMutex.Unlock()
+
+	for _, Req := range Pending {
+		Req.RequestCancel()
+	} 
 }
 
 // Останавливает Актора, блокает Mailbox для новых Mail

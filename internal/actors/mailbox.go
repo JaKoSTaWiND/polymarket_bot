@@ -21,14 +21,13 @@ type Mail struct { // Метаданные для сообщений
 	Type       MailType
 	RequestID  uuid.UUID
 	RequestCtx context.Context
-	replyChan  chan ActorMessage
+	replyTo    *ReplyTo
 }
 
 type Mailbox struct {
 	Mails chan Mail
 }
 type PendingRequest struct {
-	Message       ActorMessage
 	RequestCtx    context.Context
 	RequestCancel context.CancelFunc
 }

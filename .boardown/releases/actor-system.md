@@ -129,3 +129,14 @@ updatedAt: "2026-12-29T15:19:07.231Z"
 ---
 
 у меня должна быть функция CreateConfig которая возвращает struct любой
+
+## вынести request'ы в отдельную структуру Post отвечающую только за транспортировку ActorMessage
+
+---
+id: PB-17
+type: feature
+status: todo
+order: 1000
+createdAt: "2026-12-30T19:53:40.495Z"
+updatedAt: "2026-12-30T19:53:40.495Z"
+---

@@ -14,7 +14,7 @@ type ActorAPI struct {
 	Ctx         context.Context // Отменяется при Stop(..., false) или после выхода из Run.
 	RequestID   uuid.UUID
 	RequestCtx  context.Context // Контекст для управления Request
-	replyChan   chan ActorMessage
+	replyTo     *ReplyTo
 }
 
 /*
@@ -43,30 +43,41 @@ func (ActorAPI *ActorAPI) Send(
   - проверяет ошибку ctx
   - генерирует RequestID
   - записывает Request в ActorCell.PendingRequests
+  - создаёт replyTo для доставки ответа в Mailbox отправителя
 */
 func (ActorAPI *ActorAPI) createRequest(
 	ctx context.Context,
-	Msg ActorMessage,
 	Timeout time.Duration,
 ) (
 	context.Context, // RequestCtx
 	uuid.UUID, // RequestID
+	*ReplyTo,
 	error,
 ) {
 	if err := ctx.Err(); err != nil {
-		return ctx, uuid.Nil(), err
+		return ctx, uuid.Nil(), nil, err
 	}
 
 	RequestID := uuid.NewV7()
 
-	RequestCtx := ActorAPI.ActorCell.RegisterPendingRequest( // Запись в ActorCell.PendingRequests
+	RequestCtx, err := ActorAPI.ActorCell.RegisterPendingRequest( // Запись в ActorCell.PendingRequests
 		ctx,
-		Msg,
 		Timeout,
 		RequestID,
 	)
+	if err != nil {
+		return nil, uuid.Nil(), nil, err
+	}
 
-	return RequestCtx, RequestID, nil
+	ReplyTo := actorReplyTo(
+		RequestCtx,
+		ActorAPI.ActorEngine,
+		ActorAPI.Self,
+		RequestID,
+	)
+
+	return RequestCtx, RequestID, ReplyTo, nil
+
 }
 
 /*
@@ -104,9 +115,8 @@ func (ActorAPI *ActorAPI) RequestByAID(
 	Timeout time.Duration,
 ) (uuid.UUID, error) {
 
-	RequestCtx, RequestID, err := ActorAPI.createRequest(
+	RequestCtx, RequestID, ReplyTo, err := ActorAPI.createRequest(
 		ctx,
-		Msg,
 		Timeout,
 	)
 	if err != nil {
@@ -121,7 +131,7 @@ func (ActorAPI *ActorAPI) RequestByAID(
 		Msg,
 		RequestID,
 		RequestCtx,
-		nil,
+		ReplyTo,
 	)
 
 	return ActorAPI.finishRequestSend(
@@ -144,9 +154,8 @@ func (ActorAPI *ActorAPI) RequestByKind(
 	Timeout time.Duration,
 ) (uuid.UUID, error) {
 
-	RequestCtx, RequestID, err := ActorAPI.createRequest(
+	RequestCtx, RequestID, ReplyTo, err := ActorAPI.createRequest(
 		ctx,
-		Msg,
 		Timeout,
 	)
 	if err != nil {
@@ -160,7 +169,7 @@ func (ActorAPI *ActorAPI) RequestByKind(
 		Msg,
 		RequestID,
 		RequestCtx,
-		nil,
+		ReplyTo,
 	)
 
 	return ActorAPI.finishRequestSend(RequestCtx, RequestID, err)
@@ -168,37 +177,21 @@ func (ActorAPI *ActorAPI) RequestByKind(
 
 /*
 Errors:
-  - [REQUESTCTX_ERR]
+  - [INVALID_REQUESTCTX]
+  - [ALREADY_RESPONDED]
   - [AID_NOT_FOUND]
+  - [MAILBOX_IS_FULL]
+  - [MAIL_NOT_SENDED]
+  - context.Canceled / context.DeadlineExceeded
 */
 func (ActorAPI *ActorAPI) Respond(
 	Msg ActorMessage,
 ) error {
-	if ActorAPI.RequestCtx == nil {
+	if ActorAPI.replyTo == nil {
 		return INVALID_REQUESTCTX
 	}
 
-	if ActorAPI.replyChan != nil {
-		select {
-		case ActorAPI.replyChan <- Msg:
-			return nil
-		default:
-			return ALREADY_RESPONDED
-		}
-	}
-
-	err := ActorAPI.RequestCtx.Err()
-	if err != nil {
-		return err
-	}
-
-	return ActorAPI.ActorEngine.respond(
-		ActorAPI.RequestCtx,
-		ActorAPI.Self,
-		ActorAPI.Sender,
-		Msg,
-		ActorAPI.RequestID,
-	)
+	return ActorAPI.replyTo.reply(ActorAPI.Self, Msg)
 }
 
 // Создаёт дочернего актора
