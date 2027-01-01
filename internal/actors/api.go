@@ -60,6 +60,10 @@ func (ActorAPI *ActorAPI) createRequest(
 
 	RequestID := uuid.NewV7()
 
+	if Timeout <= 0 {
+		Timeout = ActorAPI.ActorEngine.getRequestTimeout()
+	}
+
 	RequestCtx, err := ActorAPI.ActorCell.RegisterPendingRequest( // Запись в ActorCell.PendingRequests
 		ctx,
 		Timeout,

@@ -4,44 +4,20 @@ import (
 	"context"
 	"time"
 	"uuid"
-
-	actors_config "github.com/JaKoSTaWiND/polymarket_bot/internal/actors/config"
 )
 
 type ActorEngine struct {
-	ActorConfig   *actors_config.ActorConfig
 	ActorRegistry *ActorRegistry
+	EngineConfig  EngineConfig
 }
 
-//========================================================================
-//===                           Get Mailbox Size                       ===
-//========================================================================
-
-/*
-Получает MailboxSize от Kind актора
-
-По дефолту MailboxSize = 10000
-*/
-func (ActorEngine *ActorEngine) GetMailboxSize(
-	Kind Kind,
-) int {
-	const DefaultMailboxSize = 10000
-
-	Config := ActorEngine.ActorConfig
-	if Config == nil {
-		return DefaultMailboxSize
+func CreateEngine(
+	EngineConfig EngineConfig,
+) *ActorEngine {
+	return &ActorEngine{
+		ActorRegistry: createRegistry(),
+		EngineConfig: EngineConfig,
 	}
-
-	// switch Kind {
-	// case BudgetActorKind:
-	// 	return Config.Budget.MailboxSize
-
-	// case MarketManagerActor:
-	// 	return Config.MarketManager.MailboxSize
-
-	// default:
-	return DefaultMailboxSize
-	// }
 }
 
 //========================================================================
@@ -56,12 +32,14 @@ func (ActorEngine *ActorEngine) CreateActorCell(
 	ActorFactory ActorFactory,
 ) *ActorCell {
 
+	Cfg := ActorEngine.ActorRegistry.getKindConfig(Kind)
+
 	ActorCell := &ActorCell{ // Создает ActorCell
 		Kind:      Kind,
 		ParentAID: ParentAID,
 		Actor:     ActorFactory(),
 		Mailbox: Mailbox{
-			Mails: make(chan Mail, ActorEngine.GetMailboxSize(Kind)),
+			Mails: make(chan Mail, Cfg.MailboxSize),
 		},
 		PendingRequests: make(map[uuid.UUID]PendingRequest),
 		Api: &ActorAPI{
@@ -207,6 +185,13 @@ func (ActorEngine *ActorEngine) send(
 //===                           Request                                ===
 //========================================================================
 
+func (ActorEngine *ActorEngine) getRequestTimeout() time.Duration {
+	if ActorEngine.EngineConfig.RequestTimeout > 0 {
+		return ActorEngine.EngineConfig.RequestTimeout
+	}
+	return DEFAULT_REQUEST_TIMEOUT
+}
+
 func (ActorEngine *ActorEngine) createRequest(
 	ctx context.Context,
 	Timeout time.Duration,
@@ -222,7 +207,7 @@ func (ActorEngine *ActorEngine) createRequest(
 	}
 
 	if Timeout <= 0 {
-		Timeout = 5 * time.Second
+		Timeout = ActorEngine.getRequestTimeout()
 	}
 
 	RequestCtx, cancel := context.WithTimeout(ctx, Timeout)
@@ -452,6 +437,10 @@ func (ActorEngine *ActorEngine) respond(
 	)
 }
 
+//========================================================================
+//===                           Stop                                ===
+//========================================================================
+
 /*
 Останавливает Актора
 
@@ -501,6 +490,10 @@ func (ActorEngine *ActorEngine) WaitStopping(
 	return nil
 }
 
+//========================================================================
+//===                           Shutdown                                ===
+//========================================================================
+
 /*
 Останавливает всех Акторов, ждет пока все Акторы обработют Mailbox
 */
@@ -523,4 +516,41 @@ func (ActorEngine *ActorEngine) Shutdown(
 	}
 
 	return nil
+}
+
+//========================================================================
+//===                           Configs                                ===
+//========================================================================
+
+/*
+Создает KindConfig с кастомными Opts
+
+Создает KindGroup, если KindGroup уже существует то ошибка,
+
+Errors:
+  - [GROUP_ALREADY_EXISTS]
+*/
+func (ActorEngine *ActorEngine) AddKindConfig(
+	Kind Kind,
+	Opts ...KindConfigOpt,
+) error {
+	Cfg := createKindConfig(Opts...)
+	return ActorEngine.ActorRegistry.addKindConfig(Kind, Cfg)
+}
+
+/*
+Редактирует KindConfig
+
+# Требует уже созданной KindGroup
+
+Требует созданного KindConfig, поэтому либо defaultKindConfig(), либо ручные Opts...
+
+Errors:
+  - [GROUP_NOT_FOUND]
+*/
+func (ActorEngine *ActorEngine) UpdateKindConfig(
+	Kind Kind,
+	Opts ...KindConfigOpt,
+) error {
+	return ActorEngine.ActorRegistry.updateKindConfig(Kind, Opts...)
 }

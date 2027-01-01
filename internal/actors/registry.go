@@ -11,14 +11,21 @@ import (
 type ActorRegistry struct { // Хранит всех акторов
 	Mutex      sync.RWMutex
 	Actors     map[AID]*ActorCell
-	Groups     map[Kind]*ActorGroup
+	KindGroups map[Kind]*KindGroup
 	IsShutdown bool
 }
 
-type ActorGroup struct {
-	Members      []*ActorCell
-	RouterMethod RouterMethod
-	LastID       int64
+type KindGroup struct {
+	Members []*ActorCell
+	Config  KindConfig
+}
+
+func createRegistry() *ActorRegistry {
+	return &ActorRegistry{
+		Actors: make(map[AID]*ActorCell),
+		KindGroups: make(map[Kind]*KindGroup),
+		IsShutdown: false,
+	}
 }
 
 // Если при создании Актора ID не задан вручную, то он будет 1 2 3 и тд
@@ -148,9 +155,9 @@ func (ActorRegistry *ActorRegistry) unregister(
 	defer ActorRegistry.Mutex.Unlock()
 
 	AID := ActorCell.AID
-	
+
 	if ActorRegistry.Actors[AID] != ActorCell {
-    return AID_NOT_FOUND
+		return AID_NOT_FOUND
 	}
 
 	/*--------------- PARENT ---------------*/
@@ -283,25 +290,70 @@ func (ActorRegistry *ActorRegistry) RouteByKind(
 	return RouterMethod(ActorCells)
 }
 
+//========================================================================
+//===                           Kind Group                                ===
+//========================================================================
+
+func (ActorRegistry *ActorRegistry) isKindGroupExistsLocked(Kind Kind) (*KindGroup, bool) {
+	KindGroup, exists := ActorRegistry.KindGroups[Kind]
+	return KindGroup, exists
+}
+
+//==============================Create KindGroup==============================
+
+func (ActorRegistry *ActorRegistry) createKindGroup(Kind Kind) (*KindGroup, error) {
+	ActorRegistry.Mutex.Lock()
+	defer ActorRegistry.Mutex.Unlock()
+
+	_, exists := ActorRegistry.isKindGroupExistsLocked(Kind)
+	if exists {
+		return nil, GROUP_ALREADY_EXISTS
+	}
+
+	KindGroup := &KindGroup{
+		Config: defaultKindConfig(),
+	}
+	ActorRegistry.KindGroups[Kind] = KindGroup
+
+	return KindGroup, nil
+}
+
+func (ActorRegistry *ActorRegistry) createKindGroupLocked(Kind Kind) *KindGroup {
+	Group := &KindGroup{
+		Config: defaultKindConfig(),
+	}
+	ActorRegistry.KindGroups[Kind] = Group
+	return Group
+}
+
+//==============================Get KindGroup==============================
+
+func (ActorRegistry *ActorRegistry) getGroupByKind(
+	Kind Kind,
+) (*KindGroup, error) {
+	ActorRegistry.Mutex.RLock()
+	defer ActorRegistry.Mutex.RUnlock()
+
+	return ActorRegistry.getGroupByKindLocked(Kind)
+}
+
 /*
 Ищет ActorGroup по Kind
-
-Требует закрытого мьютекса
-
-	Errors:
-		- GROUP_NOT_FOUND
 */
-func (ActorRegistry *ActorRegistry) GetGroupByKindLocked(
-	ctx context.Context,
+func (ActorRegistry *ActorRegistry) getGroupByKindLocked(
 	Kind Kind,
-) (*ActorGroup, error) {
-	Group, exists := ActorRegistry.Groups[Kind]
+) (*KindGroup, error) {
+	Group, exists := ActorRegistry.KindGroups[Kind]
 	if !exists {
 		return nil, GROUP_NOT_FOUND
 	}
 
 	return Group, nil
 }
+
+//========================================================================
+//===                           Parent and Children                                ===
+//========================================================================
 
 //============================== Get Children AIDS by Parent AID ==============================
 
@@ -458,4 +510,57 @@ func (ActorRegistry *ActorRegistry) GetChildrenCellsByParentCell(
 	ChildrenCells := ActorRegistry.GetCellsByAIDLocked(ctx, ChildrenAIDS)
 
 	return ChildrenCells
+}
+
+//========================================================================
+//===                           Config                                 ===
+//========================================================================
+
+func (ActorRegistry *ActorRegistry) getKindConfig(Kind Kind) KindConfig {
+	ActorRegistry.Mutex.RLock()
+	defer ActorRegistry.Mutex.RUnlock()
+
+	Group, err := ActorRegistry.getGroupByKindLocked(Kind)
+	if err != nil {
+		return defaultKindConfig()
+	}
+
+	return Group.Config
+}
+
+func (ActorRegistry *ActorRegistry) addKindConfig(
+	Kind Kind,
+	Cfg KindConfig,
+) error {
+	ActorRegistry.Mutex.Lock()
+	defer ActorRegistry.Mutex.Unlock()
+
+	if _, err := ActorRegistry.getGroupByKindLocked(Kind); err == nil {
+		return GROUP_ALREADY_EXISTS
+	}
+
+	Group := ActorRegistry.createKindGroupLocked(Kind)
+	Group.Config = Cfg
+	return nil
+}
+
+func (ActorRegistry *ActorRegistry) updateKindConfig(
+	Kind Kind,
+	Opts ...KindConfigOpt,
+) error {
+	ActorRegistry.Mutex.Lock()
+	defer ActorRegistry.Mutex.Unlock()
+
+	Group, err := ActorRegistry.getGroupByKindLocked(Kind)
+	if err != nil {
+		return err
+	}
+
+	for _, Opt := range Opts {
+		if Opt != nil {
+			Opt(&Group.Config)
+		}
+	}
+
+	return nil
 }

@@ -95,7 +95,7 @@ func (ActorCell *ActorCell) RegisterPendingRequest(
 	RequestID uuid.UUID,
 ) (context.Context, error) {
 	if Timeout <= 0 {
-		Timeout = 5 * time.Second
+		Timeout = DEFAULT_REQUEST_TIMEOUT
 	}
 
 	ActorCell.PendingMutex.Lock()
@@ -200,7 +200,7 @@ func (ActorCell *ActorCell) clearPendingRequests() {
 
 	for _, Req := range Pending {
 		Req.RequestCancel()
-	} 
+	}
 }
 
 // Останавливает Актора, блокает Mailbox для новых Mail
